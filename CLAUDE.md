@@ -55,7 +55,7 @@ Numbers match the owner's list. "Today" describes the current code.
 
 **12. Doppler realism.** Machinery tones drift slowly over time and shift when the target changes speed. Rest-frequency uncertainty widens from 0.1% to about 0.3% (`sf=f0*0.001` in `tmaNormal`, the matching prior in `solveTMA`, and `fOff` in `dopObs`). Goal: frequency TMA converges more slowly and is less reliable alone, so running legs stays the main method. Today: tones never drift. Related gaps: the narrowband display (`nbSweep`) draws lines without Doppler shift (only the DOPPLER view shows it), and the "target has changed course" message in `sweep` reads the target's true heading instead of the measured frequency.
 
-**15. Missile waypoints.** Click a route on the plot before launch, choose the attack direction, and time arrivals so missiles land together. Range must be checked along the whole route. Today: `Missile` picks one automatic dogleg. Watch out: the give-up test compares distance flown with the straight-line distance (`run > total*1.12+8`), so a long dogleg is discarded about 20 nm short if the seeker finds nothing on its first look. Use route length there and in the time-on-target sums.
+**15. Torpedo routes (hooking).** The owner meant torpedoes, not missiles. Click one or more waypoints on the plot before firing so a torpedo swings out and attacks from a chosen side, then goes back to normal guidance for the final run. Needed: check fuel and wire length along the whole route; show the route, run time and time to target before firing; optionally time several torpedoes to arrive together from different sides; add a way to hand a manually steered torpedo back to automatic guidance. Record every new order for saves and raise `SIM_V`. Today: no route planning. L10/R10 on the wire can bend the path by hand (`act` case `wpn`, `st`), but the first press clears `w.contact`, which permanently turns off automatic steering and wire telemetry for that torpedo. Useful: `torpedoDetected` back-plots along the torpedo's current heading, so a hooked torpedo already makes the enemy look for you in the wrong place.
 
 **16. Manual TMA.** The player sets a range, course and speed guess and sees how well it fits: the bearing dots line up when the guess is right. It sits alongside the automatic solver, as real operators work, and does not replace it. Bearings are in `c.obs` (time, own position, bearing; last 25 min). Feed `estimate` as its own source.
 
@@ -76,6 +76,10 @@ Suggested order: 15, 16, 12, 19, 24, 18, 21b, then 22 once hosted.
 - No arcade / standard / realistic presets.
 - Stays 2D. Real crews see displays, not the ocean.
 - Not decided: make Realistic missiles the default and remove the Generous option (suggested, never answered).
+
+## Parked
+
+Missile waypoints: the owner did not ask for these. If ever built, note that the `Missile` give-up test (`run > total*1.12+8`) uses straight-line distance, so long routes fail.
 
 ## Known issues
 
