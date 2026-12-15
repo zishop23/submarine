@@ -145,6 +145,8 @@ input,select{background:rgba(4,10,18,.85);border:1px solid rgba(120,180,230,.28)
 #hitFx .ban{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);background:rgba(110,10,20,.94);border:2px solid #ff5f6d;border-radius:12px;padding:14px 30px;text-align:center;color:#fff;font:700 30px Inter,system-ui,sans-serif;letter-spacing:4px;box-shadow:0 0 50px rgba(255,40,60,.65);max-width:80vw}
 #hitFx .ban small{display:block;font:500 13px Inter,system-ui,sans-serif;letter-spacing:.4px;margin-top:6px;color:#ffd5d9}
 @keyframes hitFlash{from{opacity:1}to{opacity:.3}}
+button.rdy{border-color:var(--g);color:var(--g)}
+#top>*{flex:none}#tMission{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#threat{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#othInd{font-family:ui-monospace,Menlo,Consolas,monospace}
 /* weapon cards */
 .wc{border:1px solid rgba(120,180,230,.25);border-radius:8px;padding:6px 7px;margin:5px 0;background:rgba(6,16,28,.6)}
 .wc.acq{border-color:rgba(62,230,160,.7);box-shadow:0 0 12px rgba(62,230,160,.18)}
@@ -273,6 +275,7 @@ button.cutnow{background:linear-gradient(180deg,rgba(28,140,96,.95),rgba(16,92,6
    <input type="range" id="tcSl" min="0" max="100" value="0" title="Time compression, 1x–60x (keys 1–4 = 1x/5x/20x/60x). Drops back to 1x automatically on new contacts, torpedoes, strong pings and alerts."><span id="tcLbl" class="g" style="display:inline-block;width:34px">1x</span>
   </span>
   <span id="threat" title="What enemy ASW activity YOU can perceive: active sonar heard in the last 5 min, or a torpedo in the water.">ASW: —</span>
+  <span id="othInd" title=""></span>
   <span id="noiseInd" title="Your radiated noise (game dB). QUIET is near your baseline; MODERATE/LOUD/CAVITATING are much easier for enemy sonar to hear. Mostly set by speed."></span>
   <span style="flex:1"></span>
   <button data-act="guide" id="bGuide" class="hidden" title="Practice mode: show/hide the on-screen GUIDE panel (tutorial steps, controls, glossary) without pausing">GUIDE</button>
@@ -352,6 +355,7 @@ const seedRng=s=>{_seed=(s>>>0)||1;};
 function rnd(){let t=(_seed=(_seed+0x6D2B79F5)|0);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;}
 const rr=(a,b)=>a+(b-a)*rnd(), ri=(a,b)=>Math.floor(rr(a,b+1)), pick=a=>a[Math.floor(rnd()*a.length)];
 function gauss(){let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const bandTxt=(a,b)=>b<0.15?'<0.2 nm':`${a<0.15?'0':a<10?f1(a):Math.round(a)}–${b<10?f1(b):Math.round(b)} nm`;
 const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');};
 const b3=a=>String(Math.round(n360(a))%360).padStart(3,'0');
 const f1=v=>(Math.round(v*10)/10).toFixed(1);
@@ -1646,7 +1650,7 @@ class Game{
   const l=new LWT(this,s.x,s.y,d,`${d.name} from ${s.name}`); l.goto={x:dp.x+gauss()*0.3,y:dp.y+gauss()*0.3}; l.depth=s.depth; l.max=d.range; this.lwts.push(l); this.stats.lwtsDropped++;
   this.deb('WEAP',`${s.name} fired a ${d.name} at your datum (${why}, ${f1(dist(s.x,s.y,dp.x,dp.y))} nm).`);
   const se=this.heard(s.x,s.y,s.depth,172,'launch','torpedo launch transient');
-  if(se){ this.log(`TORPEDO LAUNCH TRANSIENT bearing ${b3(brg(this.player.x,this.player.y,s.x,s.y))} — a submarine has fired at you!`,'alarm'); this.dropTC('torpedo launch'); }
+  if(se){ this.markIncoming(brg(this.player.x,this.player.y,s.x,s.y),172,'LAUNCH'); this.log(`TORPEDO LAUNCH TRANSIENT bearing ${b3(brg(this.player.x,this.player.y,s.x,s.y))} — a submarine has fired at you!`,'alarm'); this.dropTC('torpedo launch'); }
   s.task={type:'EVADE',hdg:n360(brg(s.x,s.y,dp.x,dp.y)+pick([-110,110])),until:t+300};
  }
  updateMerchant(s,dt){
@@ -1770,7 +1774,7 @@ class Game{
     const se=it.RL-N+r.DI-6+gauss()*2.5;
     // Narrowband (LOFAR) path: tonal lines travel further (low absorption) and are barely masked by other ships (different frequencies).
     const kNB=K+(r.k==='BOW'?-6:0), seN=it.RLnb+kNB-r.NL+r.DI-6+gauss()*2.5, nb=seN>se, v=nb?seN:se;
-    if(v>0){ const sg=(r.k==='TA'?0.3:0.5)*(1+Math.max(0,8-v)/4); meas[r.k]={se:v,b:n360(it.b+(mk&&!nb?adiff(it.b,mk.b)*0.4:0)+gauss()*sg),sig:sg*D2R,ox:r.x,oy:r.y,path:it.path}; }
+    if(v>0){ const sg=(r.k==='TA'?0.3:0.5)*(1+Math.max(0,8-v)/4); meas[r.k]={se:v,b:n360(it.b+(mk&&!nb?adiff(it.b,mk.b)*0.4:0)+gauss()*sg),sig:sg*D2R,ox:r.x,oy:r.y,path:it.path,rl:v+N-r.DI+6}; }
     if(v>best){ best=v; bestR=r; bb=it.b; bMask=nb?null:mk; bNB=nb; S[i].RL=it.RL; S[i].NL=r.NL; S[i].DI=r.DI; S[i].b=it.b; S[i].ex=Math.max(it.RL-r.NL+r.DI-6,it.RLnb+kNB-r.NL+r.DI-6); }
     const inten=clamp((it.RL-r.NL+r.DI+4)/36,0,1);
     if(inten>0){ this.wfAdd(row,it.b,inten,r.k==='TA'?2:3); if(r.k==='TA'&&Math.abs(rel)>120) this.wfAdd(row,n360(2*p.hdg-it.b),inten*0.9,2); }
@@ -1820,7 +1824,7 @@ class Game{
    else if(c.amb&&Math.abs(adiff(c.ambAxis,p.hdg))>25){ c.amb=false; c.ambResolved=true; this.log(`${c.id}: towed-array ambiguity resolved — true bearing ${b3(mb)}.`,'info'); }
    c.clsP+=se*2; this.classify(c);
    if(e.sinking&&!c.sinkLogged){ c.sinkLogged=true; this.log(`${c.id}: BREAKING-UP NOISES — target sinking.`,'good'); }
-   if(e.kind==='LWT') this.lastTorpHeard=t;
+   if(e.kind==='LWT'){ this.lastTorpHeard=t; if(meas&&meas[r.k]) this.torpTrack(c,meas[r.k].rl,mb); }
    if(t-c.lastObsT>=4){ c.lastObsT=t; c.obs.push({t,ox:r.x,oy:r.y,b:mb,sig:sig*D2R,masked:!!mask}); if(c.obs.length>380) c.obs.shift(); while(c.obs.length&&t-c.obs[0].t>1500) c.obs.shift(); }
    if(e.kind!=='LWT'&&e.kind!=='HELO'){ if(t-(c.fT||-1e9)>=10){ c.fT=t; this.dopObs(c,se); } if(meas) this.extraRanging(c,meas); }
   }
@@ -1853,6 +1857,22 @@ class Game{
   this.log(`${id} dropped from the plot. If it is detected again it comes back as a new contact.`,'dim'); }
  trackFixes(){ for(const c of this.contacts){ const f=c.fix; if(!f||f===c._fx) continue; c._fx=f; const H=c.fixH||(c.fixH=[]), last=H[H.length-1];
    if(last&&last.src===f.src&&f.t-last.t<120) continue; H.push({t:f.t,x:f.x,y:f.y,src:f.src,err:f.err}); if(H.length>40) H.shift(); } }
+ // ---------- incoming torpedoes: only what the boat could know (loudness, bearing drift, weapon type). Draws no random numbers. ----------
+ // Range band from how loud the torpedo arrives against its type's typical noise. Its depth is unknown, so when there is a
+ // layer it may be on the far side of it: that only makes it sound quieter, i.e. it can be NEARER than its loudness suggests.
+ torpTrack(c,rl,b){ const t=this.t, p=this.player, W=this.world; let H=(c.lv||[]).filter(h=>t-h.t<=40);
+  if(H.length>=4){ const m=H.slice(-4).reduce((a,h)=>a+h.rl,0)/4; c.lvJump=Math.abs(rl-m)>8?(c.lvJump||0)+1:0; if(c.lvJump>=2){ H=[]; c.lvJump=0; } }
+  H.push({t,rl,b}); c.lv=H; const R=H.slice(-6), lv=R.reduce((a,h)=>a+h.rl,0)/R.length, sp=3+3/Math.sqrt(R.length), SL=c.e.d.sl;
+  // Its seeker's ping rate is audible: slow while it circles searching, fast once it homes. After 30 s of homing it has come to your depth, so no layer lies between you.
+  const homing=c.e.state==='HOME'&&c.e.tgt===p, searching=c.e.state==='SEARCH'&&!c.e.goto; c.homeT=homing?c.homeT||t:null; const lo=!(homing&&t-c.homeT>=30)&&W.layerAt(p.x,p.y)?W.lossAt(p.x,p.y):0;
+  let trend=homing?'HOMING ON YOU':searching?'SEARCHING':'';
+  if(!trend&&H.length>=8){ const n=H.length, tm=H.reduce((a,h)=>a+h.t,0)/n, lm=H.reduce((a,h)=>a+h.rl,0)/n; let stt=0,stl=0,stb=0; for(const h of H){ const d=h.t-tm; stt+=d*d; stl+=d*(h.rl-lm); stb+=d*adiff(H[0].b,h.b); }
+   const k=stl/stt/8.69, w=stb/stt*D2R; const sk=2.5/Math.sqrt(stt)/8.69; trend=Math.abs(w)>Math.max(0.008,1.2*Math.abs(k))?'PASSING':k>0.004?'CLOSING':k<-Math.max(0.006,3*sk)?'OPENING':'NO CLEAR TREND'; }
+  c.inc={t,hot:homing||trend==='CLOSING',r0:this.rangeFromTL(SL-sp-lv-lo),r1:this.rangeFromTL(SL+sp-lv),trend}; }
+ // Remember where a launch or splash was heard: bearing, and a range band from its loudness (heard() has just set _hRL).
+ markIncoming(b,SL,kind){ const p=this.player,W=this.world,L=W.layerAt(p.x,p.y),lo=L?W.lossAt(p.x,p.y):0, splash=kind==='SPLASH', below=!!(L&&p.depth>L), l0=splash?(below?lo:0):lo, l1=splash?l0:0;
+  (this.incMarks||(this.incMarks=[])).push({t:this.t,b,ox:p.x,oy:p.y,kind,r0:this.rangeFromTL(SL-5-this._hRL-l0),r1:this.rangeFromTL(SL+5-this._hRL-l1)}); if(this.incMarks.length>12) this.incMarks.shift(); }
+ incTxt(c){ const q=c.inc; if(!q) return ''; return `${bandTxt(q.r0,q.r1)}${q.trend?' · '+q.trend:''}`; }
  onNewContact(c,b,r){
   if(c.e.kind==='LWT'){ c.lvl=3; this.log(`TORPEDO IN THE WATER! ${c.id} bearing ${b3(b)} — ${c.e.d.name} high-speed screws.`,'alarm'); this.dropTC('torpedo detected'); this.lastTorpHeard=this.t; return; }
   this.log(`New sonar contact ${c.id}, bearing ${b3(b)} (${r?r.k==='TA'?'towed array':'bow array':''}).`,'warn'); this.dropTC('new contact');
@@ -1942,10 +1962,12 @@ class Game{
  }
  // What the intercept receiver can infer from a ping: a range band (from received level vs the sonar type's typical
  // power, allowing for the layer) and whether the echo off you is probably strong enough for them to detect.
+ // Range (nm) at which spreading and absorption alone add up to this many dB of loss.
+ rangeFromTL(tt){ const al=this.world.alpha; let a=0.05,b=90; for(let i=0;i<40;i++){ const m=(a+b)/2, t=20*Math.log10(m*NM)+al*m*NM/1000; if(t<tt) a=m; else b=m; } return (a+b)/2; }
  pingAssess(s,SLnom){
-  const p=this.player,W=this.world, RL=this._hRL, L=W.layerAt(p.x,p.y), above=!L||p.depth<L, NM_=NM;
+  const p=this.player,W=this.world, RL=this._hRL, L=W.layerAt(p.x,p.y), above=!L||p.depth<L;
   const side={DIP:'below',VDS:'below',HULL:'above',BUOY:'either'}[s.kind]||'either', lo=L?W.lossAt(p.x,p.y):0, opts=!L?[0]:side==='either'?[0,lo]:[(side==='below')===above?lo:0];
-  const inv=tt=>{ let a=0.05,b=90; for(let i=0;i<40;i++){ const m=(a+b)/2, t=20*Math.log10(m*NM_)+W.alpha*m*NM_/1000; if(t<tt) a=m; else b=m; } return (a+b)/2; };
+  const inv=tt=>this.rangeFromTL(tt);
   let r0=1e9,r1=0; for(const l of opts) for(const dS of [-4,4]){ const r=inv(SLnom+dS-RL-l); r0=Math.min(r0,r); r1=Math.max(r1,r); }
   const band=r1<1?'<1 nm':`~${r0<10?f1(r0):Math.round(r0)}–${r1<10?f1(r1):Math.round(r1)} nm`;
   const NLs=dbSum(55+3*W.ss,s.self||45), echo=2*RL-SLnom+5-NLs+(s.DI||10);
@@ -2213,7 +2235,7 @@ class Game{
  spawnLWT(x,y,data,src){
   if(this.player.surface){ if(this.t-(this.lwtNote||-1e9)>600){ this.lwtNote=this.t; this.deb('FLEET','Enemy ASW forces localised your ship but their lightweight torpedoes are no threat to a surface warship.'); } return; }
   const l=new LWT(this,x,y,data,src); this.lwts.push(l); this.stats.lwtsDropped++;
-  const se=this.heard(x,y,2,150,'splash','torpedo water entry'); if(se) { this.log(`Splash and high-speed screws bearing ${b3(brg(this.player.x,this.player.y,x,y))} — TORPEDO WATER ENTRY!`,'alarm'); this.dropTC('torpedo water entry'); }
+  const se=this.heard(x,y,2,150,'splash','torpedo water entry'); if(se) { this.markIncoming(brg(this.player.x,this.player.y,x,y),150,'SPLASH'); this.log(`Splash and high-speed screws bearing ${b3(brg(this.player.x,this.player.y,x,y))} — TORPEDO WATER ENTRY!`,'alarm'); this.dropTC('torpedo water entry'); }
  }
  /* ---------- mission ---------- */
  onFleetAlert(reason){
@@ -2691,7 +2713,7 @@ function initUI(){
  window.addEventListener('mouseup',e=>{ if(UI.drag&&!UI.drag.moved&&e.button===0&&G&&!G.replaying){ if(UI.inspect) inspectAt(e); else selectAt(e); } UI.drag=null; });
  $('hdgIn').addEventListener('change',e=>{ if(G){ G.player.ordHdg=n360(+e.target.value||0); logIn('set',{k:'ordHdg',v:G.player.ordHdg}); } e.target.blur(); });
  $('spdIn').addEventListener('change',e=>{ if(G){ G.player.ordSpd=clamp(+e.target.value||0,0,G.player.cls.maxSpd); logIn('set',{k:'ordSpd',v:G.player.ordSpd}); } e.target.blur(); });
- $('depIn').addEventListener('change',e=>{ if(G){ setDepth((+e.target.value||0)/FT); logIn('dep',(+e.target.value||0)/FT); } e.target.blur(); });
+ $('depIn').addEventListener('change',e=>{ if(G){ if((+e.target.value||0)<=66&&G.player.depth>25) othWarn(); setDepth((+e.target.value||0)/FT); logIn('dep',(+e.target.value||0)/FT); } e.target.blur(); });
  window.addEventListener('keydown',onKey);
  window.addEventListener('pagehide',()=>saveGame()); document.addEventListener('visibilitychange',()=>{ if(document.hidden) saveGame(); });
  $('tcSl').addEventListener('input',e=>{ if(!G) return; UI.tcSet=performance.now(); G.tc=Math.max(1,Math.round(Math.exp(+e.target.value/100*Math.log(60)))); G.paused=false; $('tcLbl').textContent=G.tc+'x'; });
@@ -2747,10 +2769,10 @@ function act(a){
   case 'bell': p.ordSpd=+P[1]; if(p.emerg==='DEEP') p.emerg=null; break;
   case 'dep': {
    const L=p.layerMeas&&p.layerMeas.d?p.layerMeas.d:G.world.layerAt(p.x,p.y);
-   if(P[1]==='pd') setDepth(60/FT); else if(P[1]==='above') setDepth(L?Math.max(20,L-30):40); else if(P[1]==='below'){ const want=L?Math.min(L+50,p.cls.testDepth-20,p.wd-20):Math.min(150,p.wd-20); if(L&&want<=L+5){ G.log(`No room below the layer: layer ${fd(L)} vs test depth ${fd(p.cls.testDepth)}.`,'warn'); G.flash('dBelow','NO ROOM'); } else setDepth(want); } else setDepth(p.ordDepth+(+P[1])/FT);
+   if(P[1]==='pd'){ if(p.depth>25) othWarn(); setDepth(60/FT); } else if(P[1]==='above') setDepth(L?Math.max(20,L-30):40); else if(P[1]==='below'){ const want=L?Math.min(L+50,p.cls.testDepth-20,p.wd-20):Math.min(150,p.wd-20); if(L&&want<=L+5){ G.log(`No room below the layer: layer ${fd(L)} vs test depth ${fd(p.cls.testDepth)}.`,'warn'); G.flash('dBelow','NO ROOM'); } else setDepth(want); } else setDepth(p.ordDepth+(+P[1])/FT);
    break; }
   case 'emerg': G.emerg(P[1]); break;
-  case 'mast': G.toggleMast(P[1]); break;
+  case 'mast': if(P[1]==='comms'&&!p.mast.comms) othWarn(); G.toggleMast(P[1]); break;
   case 'towed': G.toggleTowed(); break;
   case 'aip': if(p.aip){ p.aip.on=!p.aip.on; G.log(`AIP ${p.aip.on?'ONLINE':'secured'}.`,'info'); } break;
   case 'ping': G.ping(); break;
@@ -2906,7 +2928,9 @@ const GLOSSARY=[
  ['Fix history (FIXES)','Every position fix — OTH report, periscope, active ping, datalink, cross-bearing, D/E — is kept on the plot as a marker labelled with its source and time, and the markers are joined into the contact\'s real track history. The newest fix is outlined and shows its age. Older markers fade over about 3 hours. Toggle with FIXES.'],
  ['Contact manager','In SELECTED CONTACT: OP CLASS lets you make your own call (merchant / warship / submarine), shown with (op) until sonar identifies it. DROP removes a false or irrelevant contact from the plot; if it is detected again it comes back with a new number.'],
  ['Listening (🎧)','LISTEN plays a synthesised version of the selected contact: its broadband rumble pulsing at its propeller blade rate, plus its strongest tonal lines (shifted up an octave so laptop speakers can play them). Merchants thump slowly, warships whine, submarines are faint, torpedoes scream. Background hiss rises with your own noise.'],
- ['Saving','Missions save automatically every 15 s (not tutorials). RESUME on the setup screen re-runs the mission from its start with your recorded orders, so it comes back exactly as you left it. Works when the game is opened as a normal browser tab.'],
+ ['Saving','Missions save automatically every 15 s (not tutorials). RESUME on the setup screen re-runs the mission from its start with your recorded orders, so it comes back exactly as you left it. A save from a different version of the game cannot be resumed. Works when the game is opened as a normal browser tab.'],
+ ['OTH timing','The top bar and the COMMS button count down to the next over-the-horizon report and turn green when one is ready. NO OTH means the mission has none. Before it is due there is nothing to receive, so stay deep; you get a warning if you order periscope depth or raise COMMS more than 2 minutes early. With realistic missiles on, a report can still be missing, old or wrong.'],
+ ['Incoming torpedo picture','Each enemy torpedo you hear gets a red wedge on the plot: the range band it could be in, judged from how loud it is for its type. CLOSING = louder on a steady bearing, coming at you. PASSING = its bearing is swinging fast. OPENING = clearly getting quieter. SEARCHING = circling, looking for you (normal for one dropped from the air): get out of its path and stay quiet. HOMING ON YOU = locked on: noisemaker, then turn hard. NO CLEAR TREND is not a sign of safety. An orange ✕ marks roughly where a splash or launch was heard, with a line showing how uncertain the range is. A layer makes the band wider, because the torpedo may be on the other side of it.'],
  ['Stale contact / furthest-on circle','After ~20 min without new data, an old course can\'t be trusted. The estimate stops moving and becomes a circle centred on the last fix that grows at the target\'s speed: it could be anywhere it was able to reach. A ship known to hold a station (a picket) is shown as an ellipse along its racetrack instead, capped at ±20 nm along its track.'],
  ['Wire status','Each torpedo card shows RUNNING → SEEKER ON → ACQUIRED (or DECOYED), plus WIRE OK / WIRE AT RISK / WIRE CUT. Telemetry only exists while the wire is attached. Once ACQUIRED, cut the wire (✂ CUT WIRE NOW) and evade — the wire adds little and keeps you slow.'],
  ['Damage noise','Casualties make you louder until repaired: propulsion damage up to +8 dB, fire up to +7, flooding up to +3. A hull below 50% keeps a small +3 dB rattle. Focus damage control (▶) on propulsion to get quiet again.'],
@@ -2994,7 +3018,6 @@ function startGame(){
  buildBathy(); buildBells();
  $('tMission').textContent=(G.m.scenario?G.m.scenario.name:MISSION_NAMES[G.m.type])+' — '+G.player.cls.name+' vs '+G.fac.name;
  $('mSnork').classList.toggle('hidden',G.player.battery===null); $('bAip').classList.toggle('hidden',!G.player.aip); $('bTowed').classList.toggle('hidden',G.player.towed.state==='NONE');
- $('mComms').title='Raise comms mast ≥30 s for OTH-T datalink reports (strike missions).';
  UI.lastPanel=0;
 }
 function showHit(title,cause){ if(G&&G.replaying) return;
@@ -3027,18 +3050,21 @@ function selectAt(e){
 const GAME_ACTS=new Set(['hdg','hard','spd','bell','dep','emerg','mast','towed','aip','ping','adc','sel','tma','tspd','tmsl','dcf','frc','radar','tube','salvo','vls','tot','wpn','endgame','cm']);
 function logIn(type,arg){ if(G&&G.running&&!G.replaying&&!G.over) (G.inlog||(G.inlog=[])).push({t:G.t,type,arg}); }
 function applyIn(x){ if(x.type==='act') act(x.arg); else if(x.type==='key') applyKey(x.arg.k,x.arg.s); else if(x.type==='set') G.player[x.arg.k]=x.arg.v; else if(x.type==='dep') setDepth(x.arg); else if(x.type==='sel') G.sel=x.arg?G.contacts.find(c=>c.id===x.arg)||null:null; }
+// A save re-runs the mission, so it only resumes correctly on the same simulation code. Raise SIM_V with every simulation change.
+const SIM_V=1;
 const SAVE={ key:'subsim.save',
  load(){ try{ return JSON.parse(localStorage.getItem(this.key)||'null'); }catch(e){ return this._mem||null; } },
  put(o){ this._mem=o; try{ localStorage.setItem(this.key,JSON.stringify(o)); }catch(e){} },
  clear(){ this._mem=null; try{ localStorage.removeItem(this.key); }catch(e){} } };
 function canSave(g){ return g&&g.running&&!g.over&&!g.replaying&&!(g.m.scenario&&g.m.scenario.group==='tutorial'); }
 function saveGame(){ const g=G; if(!canSave(g)) return; const m=g.m;
- SAVE.put({v:1,seed:m.seed,opts:m.scenario?null:m.opts,scen:m.scenario?{id:m.scenario.id,war:m.scenario.war,sub:m.sub,enemy:m.enemy,autoSlow:m.autoSlow}:null,campaign:m.campaign||null,
+ SAVE.put({v:SIM_V,seed:m.seed,opts:m.scenario?null:m.opts,scen:m.scenario?{id:m.scenario.id,war:m.scenario.war,sub:m.sub,enemy:m.enemy,autoSlow:m.autoSlow}:null,campaign:m.campaign||null,
   inlog:g.inlog||[],t:g.t,name:(m.scenario?m.scenario.name:MISSION_NAMES[m.type]),boat:g.player.cls.name,at:Date.now()}); UI.lastSave=performance.now(); }
 function resumeBoxHTML(){ const S=SAVE.load(); if(!S) return ''; const ago=Math.round((Date.now()-S.at)/60000);
+ if(S.v!==SIM_V) return `<div class="campbox"><b>SAVED MISSION</b> — ${esc(S.name)} · ${esc(S.boat)} · T+${fmtT(S.t)}<div class="a" style="margin:4px 0">This was saved by a different version of the game, so it can't be resumed: the mission would play out differently from how you left it.</div><div class="row"><button data-act="save:discard">DISCARD</button></div></div>`;
  return `<div class="campbox"><b>SAVED MISSION</b> — ${esc(S.name)} · ${esc(S.boat)} · T+${fmtT(S.t)} <span class="d">(saved ${ago<1?'just now':ago<120?ago+' min ago':Math.round(ago/60)+' h ago'})</span>
   <div class="row"><button class="big on" data-act="save:resume">RESUME ▸</button><button data-act="save:discard">DISCARD</button></div></div>`; }
-function resumeGame(){ const S=SAVE.load(); if(!S) return;
+function resumeGame(){ const S=SAVE.load(); if(!S||S.v!==SIM_V) return;
  const m=S.scen?generateScenario(S.scen.id,{seed:String(S.seed),posture:S.scen.war?'war':'peace',sub:S.scen.sub,enemy:S.scen.enemy,autoSlow:S.scen.autoSlow}):generateMission(Object.assign({},S.opts,{seed:String(S.seed)}));
  if(S.campaign) m.campaign=S.campaign;
  G=new Game(m); $('setup').classList.add('hidden'); startGame(); G.replaying=true; G.paused=true; G.inlog=S.inlog.slice();
@@ -3273,6 +3299,7 @@ function drawTac(){
     ctx.fillRect(x-(newest?4:3),y-(newest?4:3),newest?8:6,newest?8:6); if(newest){ ctx.strokeStyle='#ffffff'; ctx.strokeRect(x-6,y-6,12,12); }
     const lab=`${FL[h.src]||h.src} ${fmtT(h.t).slice(0,5)}${newest?` (${fmtAgeS(age)} ago)`:''}`; if(newest||sc>4||k%3===0){ ctx.fillStyle=newest?'#ffffff':col; ctx.fillText(lab,x+8,y+14); } });
    ctx.globalAlpha=1; } }
+ drawIncoming(ctx,X,Y,sc,ox,oy);
  // own torpedoes
  for(const w of G.hwts){ if(!w.alive&&G.t-w.launchT>60&&!w.wire) continue; if(w.result==='hit'||(!w.alive&&w.result)) continue;
   const pos=w.wire?{x:w.x,y:w.y}:w.dr(G.t); if(!w.alive&&w.run>w.max) continue;
@@ -3325,6 +3352,14 @@ function drawTac(){
  { const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.hypot(W,H)*0.62); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,4,10,0.55)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H); }
  if(G.paused){ ctx.fillStyle='rgba(255,191,58,0.95)'; ctx.font='600 15px Inter,system-ui,sans-serif'; ctx.textAlign='center'; ctx.fillText('❚❚ PAUSED',W/2,30); ctx.textAlign='left'; }
 }
+// Incoming torpedoes: a red wedge over the range band each one could be in, and the spot each splash/launch was heard from.
+function drawIncoming(ctx,X,Y,sc,ox,oy){ const g=G, F='ui-monospace,Menlo,Consolas,monospace';
+ for(const m of g.incMarks||[]){ const age=g.t-m.t; if(age>1200) continue; const a=clamp(1-age/1200,0.3,1), mx=X(m.ox), my=Y(m.oy), sx=sinD(m.b), cy=-cosD(m.b), mid=Math.sqrt(Math.max(0.05,m.r0)*m.r1), x=mx+sx*mid*sc, y=my+cy*mid*sc;
+  ctx.globalAlpha=a; ctx.strokeStyle='#ffb45a'; ctx.fillStyle='#ffb45a'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(mx+sx*m.r0*sc,my+cy*m.r0*sc); ctx.lineTo(mx+sx*m.r1*sc,my+cy*m.r1*sc); ctx.stroke(); ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(x-6,y-6); ctx.lineTo(x+6,y+6); ctx.moveTo(x+6,y-6); ctx.lineTo(x-6,y+6); ctx.stroke(); ctx.lineWidth=1; ctx.font='10px '+F; ctx.fillText(`${m.kind==='SPLASH'?'TORPEDO SPLASH':'TORPEDO LAUNCH'} ${fmtT(m.t).slice(0,5)} · ${fmtAgeS(age)} ago`,x+9,y+14); ctx.globalAlpha=1; }
+ for(const c of g.contacts){ if(c.e.kind!=='LWT'||!c.inc||c.brg===null||g.t-c.brgT>20) continue; const q=c.inc, r0=Math.max(q.r0*sc,10), r1=Math.max(q.r1*sc,r0+6), a0=(c.brg-4-90)*D2R, a1=(c.brg+4-90)*D2R, hot=q.hot;
+  ctx.fillStyle=hot?'rgba(255,60,60,0.34)':'rgba(255,120,90,0.20)'; ctx.strokeStyle='#ff5a4d'; ctx.lineWidth=hot?2:1; ctx.beginPath(); ctx.arc(ox,oy,r1,a0,a1); ctx.arc(ox,oy,r0,a1,a0,true); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.lineWidth=1;
+  const tx=ox+sinD(c.brg)*r1, ty=oy-cosD(c.brg)*r1; ctx.font='bold 11px '+F; ctx.fillStyle='#ffd5d0'; const txt=`${c.id} TORPEDO ${g.incTxt(c)}`, tw=ctx.measureText(txt).width, cw=ctx.canvas.clientWidth, ch=ctx.canvas.clientHeight; ctx.fillText(txt,clamp(tx+(sinD(c.brg)<0?-8-tw:8),6,Math.max(6,cw-tw-6)),clamp(ty+(cosD(c.brg)<0?16:-8),46,ch-30)); } }
 /* ---------- waterfall ---------- */
 function offOK(){ for(const [k,w] of [['wf',360],['nb',300]]){ const c=UI[k+'Ctx']; if(!c||(c.isContextLost&&c.isContextLost())){ const o=document.createElement('canvas'); o.width=w; o.height=UI.wfH; UI[k+'Off']=o; UI[k+'Ctx']=o.getContext('2d'); UI[k+'Ctx'].fillStyle='#000'; UI[k+'Ctx'].fillRect(0,0,w,UI.wfH); } } }
 function pushWF(row){
@@ -3403,12 +3438,24 @@ function drawDepth(){
 }
 /* ---------- panels ---------- */
 function setOn(id,on){ const el=$(id); if(el) el.classList.toggle('on',!!on); }
+const mmss=s=>{ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+// Over-the-horizon report timing. Reports are collected with the COMMS mast up for 30 s.
+function othState(g){ if(g.player.surface||g.over) return {hide:true}; if(g.nextOTH>1e11) return {none:true}; const left=g.nextOTH-g.t; return {left,ready:left<=0}; }
+function othWarn(){ const g=G; if(!g||g.replaying) return; const q=othState(g); if(q.hide||q.none||q.ready||q.left<=120||g.t-(UI.othW||-1e9)<60&&UI.othG===g) return; if(g.orderQ&&g.orderQ.length) return; UI.othW=g.t; UI.othG=g;
+ g.log(`Next OTH report is not due for ${mmss(q.left)} (T+${fmtT(g.nextOTH)}). COMMS will receive nothing before then — stay deep unless you need another mast.`,'warn'); }
+function updOth(g){ const q=othState(g), el=$('othInd'), b=$('mComms'), p=g.player, real=g.m.mslReal; el.classList.toggle('hidden',!!q.hide); b.classList.toggle('rdy',!!q.ready&&!p.mast.comms); if(q.hide) return;
+ const may=real?' Realistic reports: about 1 in 7 never arrives, and others can be old or wrong.':'';
+ el.innerHTML=q.none?'<span class="d">NO OTH</span>':q.ready?`<span class="g">OTH READY${real?'?':''}</span>`:`OTH <span class="${q.left<=120?'a':'d'}">${mmss(q.left)}</span>`;
+ el.title=q.none?'This mission has no over-the-horizon reports to collect with the COMMS mast.':(q.ready?'A targeting report can be collected now: periscope depth, COMMS mast up for 30 s.':'Time until the next over-the-horizon targeting report. No need to come up for COMMS before then.')+may;
+ b.title=`Comms mast (periscope depth only): hold it up 30 s to receive an over-the-horizon targeting report${g.friends&&g.friends.length?' and to send queued orders to friendly forces':''}. `+el.title;
+ if(!(UI.flash.mComms&&performance.now()<UI.flash.mComms.until)) b.textContent=q.none?'COMMS · NO OTH':p.mast.comms&&q.ready&&p.commsT<30?`COMMS · RECEIVING ${p.commsT}/30 s`:q.ready?'COMMS · OTH READY':`COMMS · OTH ${mmss(q.left)}`; }
 function updatePanels(){
  const g=G,p=g.player,c=p.cls,W=g.world,L=W.layerAt(p.x,p.y),t=g.t;
  $('tClock').textContent='T+'+fmtT(t);
  setOn('tc0',g.paused); $('tcLbl').textContent=g.paused?'PAUSE':g.tc+'x'; if(performance.now()-(UI.tcSet||0)>600&&document.activeElement!==$('tcSl')) $('tcSl').value=Math.round(Math.log(g.tc)/Math.log(60)*100);
  const lp=g.lastPing, lpTxt=lp&&t-lp.t<300?`PING ${b3(lp.brg)} ${lp.band} · ECHO ${lp.cat}${t-lp.t>60?' ('+fmtAgeS(t-lp.t)+' ago)':''}`:'ACTIVE SONAR HEARD';
- const thr=t-g.lastTorpHeard<30?['TORPEDO IN WATER','#6b0f0f','#fff']:t-g.lastPingHeard<300?[lpTxt,lp&&lp.cat==='LIKELY DETECTED'&&t-lp.t<60?'#6b0f0f':'#3d2a00',lp&&lp.cat==='LIKELY DETECTED'&&t-lp.t<60?'#fff':'#ffbf3a']:['NO ASW SIGNALS','transparent','#5d7a90'];
+ const tps=g.contacts.filter(c=>c.e.kind==='LWT'&&c.held&&c.inc&&t-c.inc.t<20).sort((a,b)=>(b.inc.trend==='HOMING ON YOU')-(a.inc.trend==='HOMING ON YOU')||b.inc.hot-a.inc.hot||a.inc.r1-b.inc.r1), tp=tps[0];
+ const thr=t-g.lastTorpHeard<30?[tp?`TORPEDO${tps.length>1?' ×'+tps.length:''} ${b3(tp.brg)} ${tp.inc.trend} · ${bandTxt(tp.inc.r0,tp.inc.r1)}`:'TORPEDO IN WATER','#6b0f0f','#fff']:t-g.lastPingHeard<300?[lpTxt,lp&&lp.cat==='LIKELY DETECTED'&&t-lp.t<60?'#6b0f0f':'#3d2a00',lp&&lp.cat==='LIKELY DETECTED'&&t-lp.t<60?'#fff':'#ffbf3a']:['NO ASW SIGNALS','transparent','#5d7a90'];
  const th=$('threat'); th.textContent='ASW: '+thr[0]; th.style.background=thr[1]; th.style.color=thr[2];
  const sl=p.curSL||g.subSL(), rel=sl-c.baseSL; const nl=p.cavitating?['CAVITATING','r']:rel<4?['QUIET','g']:rel<12?['MODERATE','a']:['LOUD','r'];
  $('noiseInd').innerHTML=`RADIATED <span class="${nl[1]}">${Math.round(sl)} dB · ${nl[0]}</span>`;
@@ -3439,6 +3486,7 @@ function updatePanels(){
    b.textContent=tx; b.classList.remove('on','warn','dng'); if(cl) b.classList.add(cl); }
  { const lbl={mPeri:'PERISCOPE',mEsm:'ESM',mComms:'COMMS',mSnork:'SNORKEL',bPing:'ACTIVE PING',dBelow:'BELOW LAYER'}; for(const id of Object.keys(lbl)) if(!(UI.flash[id]&&performance.now()<UI.flash[id].until)) { const el=$(id); if(el&&el.dataset.fl){ el.textContent=lbl[id]; el.classList.remove('dng'); delete el.dataset.fl; } } }
  for(const [id,f] of Object.entries(UI.flash)){ const el=$(id); if(!el) continue; if(performance.now()<f.until){ el.textContent=f.text; el.classList.add('dng'); el.dataset.fl='1'; } }
+ updOth(g);
  $('bAdc').textContent=`NOISEMAKER (${p.adc})`;
  $('mastHint').textContent=p.surface?`Radar ${p.radarOn?'ON — visible to enemy ESM out to ~65 nm':'OFF (EMCON)'} · ESM always listening · NOISEMAKER = Nixie torpedo decoy.`:`Masts: depth ≤66 ft, speed ≤10 kts${p.battery!==null?' · snorkel ≤52 ft, ≤8 kts':''}. ${g.periSees.size?'Periscope: '+g.periSees.size+' ship(s) in view.':''}`;
  // mission
@@ -3450,8 +3498,9 @@ function updatePanels(){
   const est=g.estimate(cc), hos=g.hostility(cc), col=cc.e.kind==='LWT'?'r':hos==='H'?'r':hos==='N'?'g':'a';
   const bb=cc.brg!==null&&t-cc.brgT<300?b3(cc.brg)+(cc.amb?'?':''):'—';
   const rng=cc.sol&&cc.sol.unres&&(!est||est.src==='TMA')?'<span class="a">unres</span>':est&&!cc.amb&&est.err<60?f1(dist(p.x,p.y,est.x,est.y))+'±'+f1(est.err)+(est.live?'':' <span class="d">'+fmtAgeS(est.age)+'</span>'):'—';
+  const rg2=cc.e.kind==='LWT'&&cc.inc&&t-cc.inc.t<20?`<span class="${cc.inc.hot?'r':'a'}">${g.incTxt(cc)}</span>`:rng;
   const cz=m.training&&cc.czHint&&t-cc.czHint<1800?' <span class="m">CZ?</span>':'';
-  return `<tr class="ct ${cc===g.sel?'sel':''}" data-act="sel:${cc.id}" title="${cc.held?'HELD — your sensors hear it right now':'Not currently held — range/position shown is a prediction'}"><td class="${col}">${cc.id}</td><td>${bb}</td><td class="${cc.held?'':'d'}">${esc(g.clsName(cc)).slice(0,22)}${cz}</td><td class="d">${[...cc.src].join('/')}</td><td>${cc.held?Math.round(cc.se):'-'}</td><td>${rng}</td></tr>`; }).join('');
+  return `<tr class="ct ${cc===g.sel?'sel':''}" data-act="sel:${cc.id}" title="${cc.held?'HELD — your sensors hear it right now':'Not currently held — range/position shown is a prediction'}"><td class="${col}">${cc.id}</td><td>${bb}</td><td class="${cc.held?'':'d'}">${esc(g.clsName(cc)).slice(0,22)}${cz}</td><td class="d">${[...cc.src].join('/')}</td><td>${cc.held?Math.round(cc.se):'-'}</td><td>${rg2}</td></tr>`; }).join('');
  $('cList').innerHTML=`<table><tr><th title="Contact designator">ID</th><th title="Latest bearing (true). '?' = towed-array left/right ambiguity">BRG</th><th title="Classification">CLASS</th><th title="Sources: BOW sonar, TA towed array, NB narrowband, XB cross-bearing ranging, DE vertical-angle (D/E) ranging, ESM, PERI periscope, ACT active ping, OTH intel report, CZ assumed CZ range">SRC</th><th title="Signal excess (dB above detection threshold) — how loudly you hear it right now">SE</th><th title="Estimated range ± uncertainty (nm). Grey age = prediction from old data">RNG nm</th></tr>${rows}</table>`;
  // selected contact
  const s=g.sel;
@@ -3473,8 +3522,9 @@ function updatePanels(){
   ${C?`${K('CPA','Closest point of approach: how close it will come, and when, if both of you hold course and speed')}<span>${cpaTxt}</span>`:''}
   ${C&&C.off!==null?`${K('OFF TRACK','Your distance from its predicted track line (its course extended both ways)')}<span>${f1(C.off)} nm off its predicted track</span>`:''}
   ${s.fobs&&s.fobs.length>2?`${K('DOPPLER','Strongest steady tonal line of the contact, measured by the narrowband tracker. Once the contact is classified its rest frequency is known, so the shift gives its closing speed — and the solver uses it (frequency TMA). See the DOPPLER display.')}<span>${dopTxt(g,s)}</span>`:''}
+  ${s.e.kind==='LWT'&&s.inc?`${K('RANGE','How far away the torpedo could be, from how loud it is compared with its type. The band is wider when there is a layer, because the torpedo may be on the other side of it. It is an estimate, not a fix.')}<span class="a">${bandTxt(s.inc.r0,s.inc.r1)} (from loudness)</span>${K('TREND','CLOSING = getting louder on a fairly steady bearing: it is coming at you. PASSING = its bearing is swinging fast: it is crossing. OPENING = clearly getting quieter. NO CLEAR TREND = treat it as a threat. SEARCHING = circling and looking for you. HOMING ON YOU = its seeker has locked on.')}<span class="${s.inc.hot?'r':'a'}">${s.inc.trend||'listening…'}</span>`:''}
   ${K('TMA','Bearings used by the tracking solver and how many own-ship legs they span (need ≥2, or Doppler on a classified contact)')}<span>${s.obs.filter(o=>!o.masked).length} obs${s.obs.some(o=>o.masked)?' (+'+s.obs.filter(o=>o.masked).length+' masked, ignored)':''} · ${legs} own-ship leg${legs>1?'s':''}</span></div>
-  <div class="hint">${legs<2&&s.obs.length>4?(s.sol&&s.sol.fUsed?'<span class="g">Range from Doppler + bearings (frequency TMA) on one leg</span> — a second leg will still tighten it.':'Range unobservable on one leg — turn ≥30° and run a second leg'+(s.lvl<3?', or get it classified: once its type is known, the Doppler on its tonal line can give range.':'.')):''}${m.training&&s.czHint&&t-s.czHint<1800?' <span class="m">Possible CZ contact: it appeared suddenly at long range — likely ~'+Math.round(g.world.czRange-2)+'–'+Math.round(g.world.czRange+2)+' nm.</span>':''}</div>
+  <div class="hint">${legs<2&&s.obs.length>4&&s.e.kind!=='LWT'?(s.sol&&s.sol.fUsed?'<span class="g">Range from Doppler + bearings (frequency TMA) on one leg</span> — a second leg will still tighten it.':'Range unobservable on one leg — turn ≥30° and run a second leg'+(s.lvl<3?', or get it classified: once its type is known, the Doppler on its tonal line can give range.':'.')):''}${m.training&&s.czHint&&t-s.czHint<1800?' <span class="m">Possible CZ contact: it appeared suddenly at long range — likely ~'+Math.round(g.world.czRange-2)+'–'+Math.round(g.world.czRange+2)+' nm.</span>':''}</div>
   <div class="row"><button data-act="tma:reset" title="Clear this contact's bearing history and start the TMA fresh (use after masking or a target maneuver)">RESET TMA</button>${canCZ?`<button data-act="tma:cz" title="Assume this contact is in the first convergence zone: creates a position fix at ${g.world.czRange} nm ±2.5 on the current bearing. Only valid if the contact really is a CZ detection (appeared suddenly, loud ship, long range).">ASSUME CZ RANGE</button>`:''}<button data-act="nb:on" title="Show this contact's narrowband (LOFAR) frequency lines in the bottom-left display">NARROWBAND</button><button data-act="listen" class="${AUD.on?'on':''}" title="Listen to the selected contact (synthesised from its tonal lines and propeller blade rate). Click again to stop.">🎧 ${AUD.on?'LISTENING':'LISTEN'}</button></div>
   ${s.e.kind!=='LWT'&&s.e.kind!=='HELO'?`<div class="row"><span class="d" title="Operator classification: your own call on what it is, shown with (op) until sonar identifies it">OP CLASS</span>${['MERCHANT','WARSHIP','SUBMARINE','CLEAR'].map(v=>`<button data-act="cm:cls:${s.id}:${v}" class="${s.manual===v?'on':''}" style="font-size:10px;padding:1px 5px">${v==='CLEAR'?'✕':v}</button>`).join('')}<button data-act="cm:drop:${s.id}" class="dng" style="font-size:10px;padding:1px 5px" title="Remove this contact from the plot (false contact / no longer of interest). It returns as a new contact if detected again.">DROP</button></div>`:''}`;
  } else $('cSel').innerHTML='<span class="d">none — click a contact on the plot or list</span>';
@@ -3572,7 +3622,7 @@ function missionHTML(g){
  let h=(g._pre||'')+hv.map(s=>{ const c=g.cMap.get(s), known=c&&c.e.sinking&&(t-c.lastHeld<60||g.periSees.has(s)); return `<div>${c&&c.id?c.id:'?'} · ${s.cls.name}: ${known?'<span class="g">SINKING</span>':'<span class="a">TARGET</span>'}</div>`; }).join('');
  if(g.killsDone) h+=m.scenario&&!m.scenario.evade?'<div class="g">Target destroyed.</div>':'<div class="g">Targets destroyed — break contact & evade.</div>';
  if(m.sinkReq&&m.sinkReq<hv.length) h=`<div class="d">Sink at least ${m.sinkReq} of ${hv.length}.</div>`+h;
- if(['strike','picket','convoy','ambush'].includes(m.type)) h+=`<div class="d">OTH-T via COMMS mast every 20 min${g.nextOTH<1e11?(g.t>=g.nextOTH?' — <span class="g">report available now</span>':' (next T+'+fmtT(g.nextOTH)+')'):''}.</div>`;
+ if(!g.player.surface&&g.nextOTH<1e11) h+=`<div class="d">OTH-T via COMMS mast every ${Math.round((m.othEvery||1200)/60)} min${g.nextOTH<1e11?(g.t>=g.nextOTH?' — <span class="g">report available now</span>':' (next T+'+fmtT(g.nextOTH)+')'):''}.</div>`;
  if(m.lineY!=null) h+=`<div class="d">Stop it before the barrier line. MPA cues every 30 min.</div>`;
  if(m.scenario&&m.scenario.obj==='tutorial') h+=`<div class="d">Tutorial step ${Math.min(g.tut.i+1,g.tut.steps.length)} of ${g.tut.steps.length} — see GUIDE.</div>`;
  return h;
