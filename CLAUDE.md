@@ -1,6 +1,6 @@
 # SUBSIM: project notes
 
-SUBSIM is a 2D submarine warfare simulator game. It is one self-contained file, `index.html` (about 450 KB, HTML + CSS + JS, no build step). It runs by opening the file in a browser. The optional 3D view loads three.js r128 from cdnjs.
+SUBSIM is a 2D submarine warfare simulator game. It is one self-contained file, `index.html` (about 560 KB, HTML + CSS + JS, no build step). It runs by opening the file in a browser. The optional 3D view loads three.js r128 from cdnjs.
 
 Read this file first, then only the parts of `index.html` the task needs. Work on one backlog item per session and commit when it works.
 
@@ -17,6 +17,7 @@ Read this file first, then only the parts of `index.html` the task needs. Work o
 | --- | --- |
 | Boats, factions, missions | `SUBS`, `FACTIONS`, `MISSIONS` |
 | Sea floor, layer, sound propagation | `class World`: `depthAt`, `layerAt`, `tl` |
+| Real ocean areas | `AREAS`, `areaGrid`, `REAL_OK` |
 | Enemy ships and submarines | `class Ship`, `class ESub`, `updateShip`, `updateESub`, `subShoot` |
 | Enemy fleet behaviour | `class Fleet`: `think`, `updateDatum`, `torpedoDetected` |
 | Player torpedo / missile | `class HWT`, `class Missile`, `fireTube`, `fireVLS`, `launchMissile` |
@@ -49,27 +50,31 @@ Save version check (`SIM_V`).
 
 25, incoming torpedo picture: `torpTrack` (range band from loudness, trend from loudness and bearing drift), `markIncoming` (splash and launch marks), `drawIncoming`. Draws no random numbers, so saves are unaffected. The band is wide (about 7x from near to far edge) when there is a layer, because the torpedo's depth is unknown; it narrows to about 2x once it is homing. The label must never say OPENING for a torpedo that is closing.
 
+12, Doppler realism: `toneK` (0.25% spread between hulls, slow drift, shift with speed), prior 0.3%, zig detection from the measured line in `dopObs`, `restEst` for the displays. Checked against truth: sitting still on Doppler alone gives about 0.3-2 nm error with a stated 2-6 nm; legs give 0.1-0.5 nm.
+
+16, manual TMA: `MT` (panel), `manualState`, `manualSolve`, act `mt`. An entered solution (`c.msol`, source MAN) overrides the automatic one until cleared; its uncertainty comes from the fit to the bearings.
+
+18, enemy submarines: `subHear` (own track, range improves only with its own legs), `subListen` (must hear friendly ships to hunt them), baffle clearing, listening on both sides of the layer, fleet broadcast every 20 min. Check: in barrier missions, 6 kts is rarely heard, 16 kts usually gets you shot at.
+
+21, contact merge: a contact lost for 15 min without identification returns under a new number; `mergeContact` joins the tracks.
+
+22, real ocean, first version: four areas (GIUK, Barents, Luzon, Miyako) with real sea floor and coast. Only the missions in `REAL_OK`.
+
+24, depth: extra loss in `World.tl` with vertical separation, up to 6 dB; some dips go to full cable.
+
+Bugs fixed: surface ships now get OTH reports; a late OTH report no longer replaces a better fix; friendly fire is possible.
+
 ## Backlog
 
 Numbers match the owner's list. "Today" describes the current code.
 
-**12. Doppler realism.** Machinery tones drift slowly over time and shift when the target changes speed. Rest-frequency uncertainty widens from 0.1% to about 0.3% (`sf=f0*0.001` in `tmaNormal`, the matching prior in `solveTMA`, and `fOff` in `dopObs`). Goal: frequency TMA converges more slowly and is less reliable alone, so running legs stays the main method. Today: tones never drift. Related gaps: the narrowband display (`nbSweep`) draws lines without Doppler shift (only the DOPPLER view shows it), and the "target has changed course" message in `sweep` reads the target's true heading instead of the measured frequency.
-
 **15. Torpedo routes (hooking).** The owner meant torpedoes, not missiles. Click one or more waypoints on the plot before firing so a torpedo swings out and attacks from a chosen side, then goes back to normal guidance for the final run. Needed: check fuel and wire length along the whole route; show the route, run time and time to target before firing; optionally time several torpedoes to arrive together from different sides; add a way to hand a manually steered torpedo back to automatic guidance. Record every new order for saves and raise `SIM_V`. Today: no route planning. L10/R10 on the wire can bend the path by hand (`act` case `wpn`, `st`), but the first press clears `w.contact`, which permanently turns off automatic steering and wire telemetry for that torpedo. Useful: `torpedoDetected` back-plots along the torpedo's current heading, so a hooked torpedo already makes the enemy look for you in the wrong place.
-
-**16. Manual TMA.** The player sets a range, course and speed guess and sees how well it fits: the bearing dots line up when the guess is right. It sits alongside the automatic solver, as real operators work, and does not replace it. Bearings are in `c.obs` (time, own position, bearing; last 25 min). Feed `estimate` as its own source.
-
-**18. Smarter enemy submarines.** They do their own tracking and need legs to get range, like the player, and they clear their baffles. Today in `updateESub`: they steer straight at the shared fleet datum, start hunting friendly ships from true positions inside a fixed radius (`huntR`), and only the trailed missile submarine clears its baffles (`clearEvery`).
 
 **19. Torpedo settings.** Search depth, ceiling and floor, snake search pattern, seeker enable range. Today: fast/slow only; the seeker turns on 2 nm from the aim point (`enableR`); depth stays at launch depth; `seek` ignores depth and the layer, so that has to be modelled first.
 
-**21b. Contact merge.** The original request was classify, merge and drop. Merge was never built.
+**22, remaining.** Real layer depths and sound speed from World Ocean Atlas (now typical seasonal values typed in by hand), a finer sea floor (now 10 arc-minutes with a 1 arc-minute coast), more areas, and BELLHOP sound tables.
 
-**22. Real ocean data.** GEBCO sea-floor maps for real areas (GIUK gap, Taiwan Strait, Barents Sea), World Ocean Atlas layer depths and convergence-zone ranges by area and season, and sound tables pre-computed with BELLHOP. Waiting on GitHub. Data must finish loading before `new Game()` so saves still replay. Loading separate files needs a hosted page such as GitHub Pages, not a double-clicked file.
-
-**24. Depth-dependent sound.** Depth should protect by itself, through distance from buoys, dipping-sonar cable limits and the way sound bends, not only through the layer. Today `World.tl` uses horizontal distance plus the layer. This touches every detection range in the game, so recheck balance: at 5 kts a towed array should hold a slow frigate at about 17-23 nm.
-
-Suggested order: 15, 16, 12, 19, 24, 18, 21b, then 22 once hosted.
+**26. Surface warship start.** In a Picket Hunt, a surface warship that does nothing was sunk by missiles after 95 s on a Close start and 15 min on Standard. Check whether the start is fair.
 
 ## Owner decisions
 
@@ -83,10 +88,7 @@ Missile waypoints: the owner did not ask for these. If ever built, note that the
 
 ## Known issues
 
-- Surface warships can never raise COMMS (the button is hidden), so they get no OTH reports after the first one. They should probably receive them all the time.
-- With realistic missiles on, a time-late OTH report can replace a newer periscope fix (`othReport` always overwrites `c.fix`).
 - The fix-history line joins reported positions, which include error. It is not the exact true track.
-- The player's torpedoes cannot home on friendly units: `HWT.seek` only checks enemy and merchant ships, although two briefings warn about it.
 
 ## Checks before committing
 
