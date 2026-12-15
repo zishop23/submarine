@@ -76,6 +76,17 @@ Numbers match the owner's list. "Today" describes the current code.
 
 **26. Surface warship start.** In a Picket Hunt, a surface warship that does nothing was sunk by missiles after 95 s on a Close start and 15 min on Standard. Check whether the start is fair.
 
+**27. Fair search after a launch.** Agreed with the owner, not built yet. Today `playerTransient` turns one noise heard by one ship into a tight position. Measured with a Seawolf firing from 10 nm in a Picket Hunt, then turning and creeping away at 9 kts (24 runs): first guess 0.6 nm off after 1 launch, 0.3 nm after 4; first hunting ping about 6 min later at about 1 nm; attacked in 24 of 24, sunk in 20-21. The wanted changes:
+- One listener gives a bearing with only a rough range (a long thin area). Two well-separated listeners can cross bearings for a real fix.
+- Launches close together count as one noise: they may firm up the bearing slightly, never the range.
+- Crew reaction delay, varied from about 30 s to 2 min.
+- Helicopters search that area and spread out from it as time passes, instead of going to a point. Also make the true miss match the stated error (it is half of it now: `gauss()*err*0.5`).
+- Whether the launch is heard at all depends more on distance, depth and sea state. At 10 nm the first launch is heard 20 of 24 times now.
+- Keep the back-plot from the torpedo's own track.
+Goal: creeping away quietly gives a fair chance; running loud or firing from close in still usually gets you caught. Rerun the same test. Raises `SIM_V`.
+
+Suggested order: 27, 26, 22, then 15 and 19.
+
 ## Owner decisions
 
 - No arcade / standard / realistic presets.
@@ -88,6 +99,7 @@ Missile waypoints: the owner did not ask for these. If ever built, note that the
 
 ## Known issues
 
+- Shutting the outer door of a tube whose torpedo is still on the wire cuts the wire (`doorTube`) with no warning beforehand.
 - The fix-history line joins reported positions, which include error. It is not the exact true track.
 
 ## Checks before committing
