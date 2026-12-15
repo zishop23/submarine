@@ -58,7 +58,16 @@ Save version check (`SIM_V`).
 
 21, contact merge: a contact lost for 15 min without identification returns under a new number; `mergeContact` joins the tracks.
 
-22, real ocean, first version: four areas (GIUK, Barents, Luzon, Miyako) with real sea floor and coast. Only the missions in `REAL_OK`.
+22, real ocean: seven areas (GIUK, Barents, Luzon, Miyako, Denmark Strait, south of Crete, South China Sea) with real sea floor and coast. Only the missions in `REAL_OK`.
+
+26, surface warship start: a warship never starts closer than 34 nm on Close, a radar intercept gives the enemy a bearing with a rough range instead of a tight fix, and a ship needs 2-5 min before its first salvo. Idle Burke in a Picket Hunt, 12 runs each: first missile after 6-19 min on Close (was 0-1), 5-17 min on Standard (was 1).
+
+27, fair search after a launch: the enemy's estimate (`Fleet.datum`) is now an ellipse (`a` long half-axis, `b` short, `ang`). `reportBearing` = one listener, bearing plus a rough range with a persistent bias; repeating it never shrinks the long axis. Two listeners with crossing bearings do (`obsB`). `playerTransient` groups launches within 180 s as one event and passes them on after 20-75 s; `datum.reactT` delays helicopters. `torpedoDetected` needs about 20 s of hearing the torpedo and gives a strip along its bearing. `hot()` = live contact: helicopters drop the buoy pattern and go to it. `datumPos(lead)` carries the fix forward on an estimated course and speed. Active sonobuoys are weaker (205, was 212).
+Test: Seawolf fires one torpedo from 10 nm in a Picket Hunt, turns across the line at 9 kts, uses noisemakers and runs from torpedoes; 32 runs, 40 min. Before: attacked 32, first at 1 min, sunk 21. Now: attacked 24, first at 17 min, sunk 15. Running at 25 or 35 kts: attacked 32 of 32, sunk 10 and 12, because a Seawolf can outrun the torpedoes. Firing from 5 nm: attacked 32, first at 3 min, sunk 27. Virginia creeping: attacked 26, sunk 23; running at 28 kts: attacked 31, sunk 20. Leaving along the torpedo's line is worse than across it.
+
+Tube door warning: the first SHUT on a tube whose torpedo is on the wire and has not acquired only warns; a second press within 20 s cuts the wire and shuts (`tb.askT`).
+
+Missiles: realistic is the only mode. The Generous option is gone.
 
 24, depth: extra loss in `World.tl` with vertical separation, up to 6 dB; some dips go to full cable.
 
@@ -68,30 +77,21 @@ Bugs fixed: surface ships now get OTH reports; a late OTH report no longer repla
 
 Numbers match the owner's list. "Today" describes the current code.
 
-**15. Torpedo routes (hooking).** The owner meant torpedoes, not missiles. Click one or more waypoints on the plot before firing so a torpedo swings out and attacks from a chosen side, then goes back to normal guidance for the final run. Needed: check fuel and wire length along the whole route; show the route, run time and time to target before firing; optionally time several torpedoes to arrive together from different sides; add a way to hand a manually steered torpedo back to automatic guidance. Record every new order for saves and raise `SIM_V`. Today: no route planning. L10/R10 on the wire can bend the path by hand (`act` case `wpn`, `st`), but the first press clears `w.contact`, which permanently turns off automatic steering and wire telemetry for that torpedo. Useful: `torpedoDetected` back-plots along the torpedo's current heading, so a hooked torpedo already makes the enemy look for you in the wrong place.
+**15. Torpedo routes (hooking).** The owner meant torpedoes, not missiles. Click one or more waypoints on the plot before firing so a torpedo swings out and attacks from a chosen side, then goes back to normal guidance for the final run. Needed: check fuel and wire length along the whole route; show the route, run time and time to target before firing; optionally time several torpedoes to arrive together from different sides; add a way to hand a manually steered torpedo back to automatic guidance. Record every new order for saves and raise `SIM_V`. Today: no route planning. L10/R10 on the wire can bend the path by hand (`act` case `wpn`, `st`), but the first press clears `w.contact`, which permanently turns off automatic steering and wire telemetry for that torpedo. Useful: `torpedoDetected` now searches along the bearing from the listener to the torpedo, not along the torpedo's heading.
 
 **19. Torpedo settings.** Search depth, ceiling and floor, snake search pattern, seeker enable range. Today: fast/slow only; the seeker turns on 2 nm from the aim point (`enableR`); depth stays at launch depth; `seek` ignores depth and the layer, so that has to be modelled first.
 
-**22, remaining.** Real layer depths and sound speed from World Ocean Atlas (now typical seasonal values typed in by hand), a finer sea floor (now 10 arc-minutes with a 1 arc-minute coast), more areas, and BELLHOP sound tables.
+**22, remaining.** Real layer depths and sound speed from World Ocean Atlas (now typical seasonal values typed in by hand), a finer sea floor (now 10 arc-minutes with a 1 arc-minute coast), and BELLHOP sound tables. The first two need data files the cloud workspace cannot download: the owner would have to attach them.
 
-**26. Surface warship start.** In a Picket Hunt, a surface warship that does nothing was sunk by missiles after 95 s on a Close start and 15 min on Standard. Check whether the start is fair.
+**28. Target strength by aspect (idea, not agreed yet).** `enemyPing` uses the same echo strength from every angle. Really a submarine returns much more from the side than nose or tail on, so pointing at the pinger would become a real tactic. `pingAssess` (what the player is told) must change with it.
 
-**27. Fair search after a launch.** Agreed with the owner, not built yet. Today `playerTransient` turns one noise heard by one ship into a tight position. Measured with a Seawolf firing from 10 nm in a Picket Hunt, then turning and creeping away at 9 kts (24 runs): first guess 0.6 nm off after 1 launch, 0.3 nm after 4; first hunting ping about 6 min later at about 1 nm; attacked in 24 of 24, sunk in 20-21. The wanted changes:
-- One listener gives a bearing with only a rough range (a long thin area). Two well-separated listeners can cross bearings for a real fix.
-- Launches close together count as one noise: they may firm up the bearing slightly, never the range.
-- Crew reaction delay, varied from about 30 s to 2 min.
-- Helicopters search that area and spread out from it as time passes, instead of going to a point. Also make the true miss match the stated error (it is half of it now: `gauss()*err*0.5`).
-- Whether the launch is heard at all depends more on distance, depth and sea state. At 10 nm the first launch is heard 20 of 24 times now.
-- Keep the back-plot from the torpedo's own track.
-Goal: creeping away quietly gives a fair chance; running loud or firing from close in still usually gets you caught. Rerun the same test. Raises `SIM_V`.
-
-Suggested order: 27, 26, 22, then 15 and 19.
+Suggested order: 22, 28. Items 15 and 19 were left out of the last update.
 
 ## Owner decisions
 
 - No arcade / standard / realistic presets.
 - Stays 2D. Real crews see displays, not the ocean.
-- Not decided: make Realistic missiles the default and remove the Generous option (suggested, never answered).
+- Realistic missiles always. No Generous option.
 
 ## Parked
 
@@ -99,7 +99,6 @@ Missile waypoints: the owner did not ask for these. If ever built, note that the
 
 ## Known issues
 
-- Shutting the outer door of a tube whose torpedo is still on the wire cuts the wire (`doorTube`) with no warning beforehand.
 - The fix-history line joins reported positions, which include error. It is not the exact true track.
 
 ## Checks before committing
