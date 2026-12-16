@@ -809,7 +809,7 @@ class Helo{
    const L=g.world.layerAt(this.x,this.y)||40;
    // Below the layer (sometimes to the full cable, for a deep boat) or above it. With nothing to go on, about 4 dips in 10 are above;
    // after a sonar echo the crew mostly stays on the side of the layer that gave it. The helicopter tutorial always dips below.
-   const E=f.echoSide&&g.t-f.echoSide.t<900?f.echoSide:null, up=rnd()<(E?(E.above?0.85:0.15):0.4)&&L>=THIN+5&&g.m.scenario!=='tut_helo';
+   const E=f.echoSide&&g.t-f.echoSide.t<900?f.echoSide:null, up=rnd()<(E?(E.above?0.85:0.15):0.4)&&L>=THIN+5&&!(g.m.scenario&&g.m.scenario.id==='tut_helo');
    this.dipDepth=up?clamp(L*0.5,15,L-12):Math.max(20,Math.min(this.d.dipMax,rnd()<0.3?this.d.dipMax:Math.max(L+50,60),wd-15));
    this.state='DIP'; this.dipPhase='LOWER'; this.timer=60;
   } else if(tk.type==='BUOY'){
