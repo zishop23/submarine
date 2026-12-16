@@ -65,6 +65,16 @@ Save version check (`SIM_V`).
 27, fair search after a launch: the enemy's estimate (`Fleet.datum`) is now an ellipse (`a` long half-axis, `b` short, `ang`). `reportBearing` = one listener, bearing plus a rough range with a persistent bias; repeating it never shrinks the long axis. Two listeners with crossing bearings do (`obsB`). `playerTransient` groups launches within 180 s as one event and passes them on after 20-75 s; `datum.reactT` delays helicopters. `torpedoDetected` needs about 20 s of hearing the torpedo and gives a strip along its bearing. `hot()` = live contact: helicopters drop the buoy pattern and go to it. `datumPos(lead)` carries the fix forward on an estimated course and speed. Active sonobuoys are weaker (205, was 212).
 Test: Seawolf fires one torpedo from 10 nm in a Picket Hunt, turns across the line at 9 kts, uses noisemakers and runs from torpedoes; 32 runs, 40 min. Before: attacked 32, first at 1 min, sunk 21. Now: attacked 24, first at 17 min, sunk 15. Running at 25 or 35 kts: attacked 32 of 32, sunk 10 and 12, because a Seawolf can outrun the torpedoes. Firing from 5 nm: attacked 32, first at 3 min, sunk 27. Virginia creeping: attacked 26, sunk 23; running at 28 kts: attacked 31, sunk 20. Leaving along the torpedo's line is worse than across it.
 
+28, echo by angle: `echoTS` gives 22 dB side-on, about 14 on the quarters, 8 nose- or tail-on (flat 15 when the pinger is steeply overhead). Used by `enemyPing` and `pingAssess`; the ping message says which way you face it. Echo range of a dipping sonar on a boat below the layer: 3.4 nm nose-on, 5.2 nm side-on. Readout checked on 3,000 random pings: the range band held the truth every time, UNLIKELY was never an echo, LIKELY DETECTED always was.
+
+29, layer by pitch and angle: `World.tl` takes a pitch in Hz (7th argument, before absorption); `crossLoss` gives the loss from pitch, layer depth and angle. Pitches per sensor: `HZ`, `HZ_LISTEN`, `HZ_PING`. Any new `tl` call must pass the right pitch. Towed array range on a destroyer from below a 236 ft layer: 22-23 nm (was 8-9); below a 492 ft layer 13 nm (was 8). Firing at both ships from 12/11 nm, 24 runs: sunk 13 staying at 120 ft, 22 at 300 ft, 21 at 800 ft.
+
+30, shallow layers: `layerRaw` returns null under 20 m; under `THIN` (30 m) the layer blocks little, shows THIN, the briefing says so and ABOVE LAYER leaves the depth alone.
+
+31, noticing a torpedo: noise follows 60*log10(speed), so 40 and 55 kt differ by about 8 dB (was 4.5). A crew needs about 20 s of hearing it when already hunting, 45 s when not expecting an attack, 70 s in peacetime. Median time to notice, 052D with VDS: FAST from 10 nm 47-67 s, SLOW 2-5 min; from 14 nm FAST 2.5-5 min, SLOW 7-10 min.
+
+Item 27's escape test after these changes: attacked 22 of 32, first at 16 min, sunk 13.
+
 Tube door warning: the first SHUT on a tube whose torpedo is on the wire and has not acquired only warns; a second press within 20 s cuts the wire and shuts (`tb.askT`).
 
 Missiles: realistic is the only mode. The Generous option is gone.
@@ -83,19 +93,9 @@ Numbers match the owner's list. "Today" describes the current code.
 
 **22, remaining.** Real layer depths and sound speed from World Ocean Atlas (now typical seasonal values typed in by hand), a finer sea floor (now 10 arc-minutes with a 1 arc-minute coast), and BELLHOP sound tables. The first two need data files the cloud workspace cannot download: the owner would have to attach them.
 
-**28. Target strength by aspect (idea, not agreed yet).** `enemyPing` uses the same echo strength from every angle. Really a submarine returns much more from the side than nose or tail on, so pointing at the pinger would become a real tactic. `pingAssess` (what the player is told) must change with it.
+**32. Dips above the layer (idea, not agreed yet).** Dipping sonars always go below the layer (`arrive`: layer+50 m, at least 60 m, or full cable), so a submarine above it is never searched for by helicopter at its own depth. Real crews would check both sides. That is the main reason staying above is still safer after firing.
 
-**29. Layer loss by frequency and angle.** Asked for by the owner. Today `World.tl` charges the same 8-22 dB (`lossAt`) for any crossing, at any frequency and any range, even almost overhead, and narrowband uses the same figure; `dz` can add 6 dB more. Wanted:
-- Loss depends on frequency. The cutoff of a surface duct is about 1500/(0.008*D^1.5) Hz with D in metres (about 300 Hz at 72 m, 2 kHz at 21 m). Well below it, crossing costs little; well above it, the present loss. `tl` needs a frequency: ship tones and towed arrays low, broadband middle, hull sonar pings (several kHz) high, torpedo seekers highest.
-- Little loss at steep angles (short range against depth difference), full loss only for shallow angles.
-- It must work both ways: enemy towed arrays also hear the player's low tones better. Deep boats should track from below, hull sonars should still be blocked.
-- Update the tutorial step and help text about the layer, and rerun the stay-above / dive-under test and the launch test from item 27.
-
-**30. Very shallow layers.** Asked by the owner after seeing a layer about 10 ft under periscope depth. That is realistic in summer (20-60 m is used for deep water in summer, and calm sunny afternoons pull it shallower), but `layerRaw` can go to 15 m (49 ft), above periscope depth, and a layer that thin still blocks sound as strongly as a thick one. Wanted: a layer thinner than about 25 m is weak (mostly follows from 29), the floor in deep water is raised or the layer disappears, and the setup or briefing says when the layer is too thin to use, so ABOVE LAYER does not push the player to periscope depth for nothing.
-
-**31. When a torpedo is noticed.** Idea, not agreed yet. The launch is rarely heard now (0-1 of 12 at 6-14 nm), but the running torpedo gives the player away. Measured against an 052D with VDS, median time to recognition: FAST from 10 nm 19-45 s, from 14 nm 2-4 min; SLOW from 10 nm 25 s-3 min, from 14 nm 4-8 min. The 40 kt and 55 kt settings differ by only 4.5 dB (`(w.vmax-40)*0.3` in the enemy sweep). Real figures are not public. Possible changes: a bigger difference with speed, loss by frequency from 29, crew alertness (peacetime or not expecting attack = slower), false alarms.
-
-Suggested order: 29, 30, 28, 31, then 22. Do 29 first: 28, 30 and 31 depend on it. Items 15 and 19 were left out of the last update.
+Suggested order: 32, 22. Items 15 and 19 were left out of the last two updates.
 
 ## Owner decisions
 
