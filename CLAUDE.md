@@ -85,7 +85,17 @@ Numbers match the owner's list. "Today" describes the current code.
 
 **28. Target strength by aspect (idea, not agreed yet).** `enemyPing` uses the same echo strength from every angle. Really a submarine returns much more from the side than nose or tail on, so pointing at the pinger would become a real tactic. `pingAssess` (what the player is told) must change with it.
 
-Suggested order: 22, 28. Items 15 and 19 were left out of the last update.
+**29. Layer loss by frequency and angle.** Asked for by the owner. Today `World.tl` charges the same 8-22 dB (`lossAt`) for any crossing, at any frequency and any range, even almost overhead, and narrowband uses the same figure; `dz` can add 6 dB more. Wanted:
+- Loss depends on frequency. The cutoff of a surface duct is about 1500/(0.008*D^1.5) Hz with D in metres (about 300 Hz at 72 m, 2 kHz at 21 m). Well below it, crossing costs little; well above it, the present loss. `tl` needs a frequency: ship tones and towed arrays low, broadband middle, hull sonar pings (several kHz) high, torpedo seekers highest.
+- Little loss at steep angles (short range against depth difference), full loss only for shallow angles.
+- It must work both ways: enemy towed arrays also hear the player's low tones better. Deep boats should track from below, hull sonars should still be blocked.
+- Update the tutorial step and help text about the layer, and rerun the stay-above / dive-under test and the launch test from item 27.
+
+**30. Very shallow layers.** Asked by the owner after seeing a layer about 10 ft under periscope depth. That is realistic in summer (20-60 m is used for deep water in summer, and calm sunny afternoons pull it shallower), but `layerRaw` can go to 15 m (49 ft), above periscope depth, and a layer that thin still blocks sound as strongly as a thick one. Wanted: a layer thinner than about 25 m is weak (mostly follows from 29), the floor in deep water is raised or the layer disappears, and the setup or briefing says when the layer is too thin to use, so ABOVE LAYER does not push the player to periscope depth for nothing.
+
+**31. When a torpedo is noticed.** Idea, not agreed yet. The launch is rarely heard now (0-1 of 12 at 6-14 nm), but the running torpedo gives the player away. Measured against an 052D with VDS, median time to recognition: FAST from 10 nm 19-45 s, from 14 nm 2-4 min; SLOW from 10 nm 25 s-3 min, from 14 nm 4-8 min. The 40 kt and 55 kt settings differ by only 4.5 dB (`(w.vmax-40)*0.3` in the enemy sweep). Real figures are not public. Possible changes: a bigger difference with speed, loss by frequency from 29, crew alertness (peacetime or not expecting attack = slower), false alarms.
+
+Suggested order: 29, 30, 28, 31, then 22. Do 29 first: 28, 30 and 31 depend on it. Items 15 and 19 were left out of the last update.
 
 ## Owner decisions
 
