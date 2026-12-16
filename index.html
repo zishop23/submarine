@@ -256,7 +256,7 @@ button.cutnow{background:linear-gradient(180deg,rgba(28,140,96,.95),rgba(16,92,6
  <div>
  <h2>ACOUSTICS</h2>
  <p>Radiated noise rises with speed; above your quiet speed flow noise climbs, and above cavitation speed (higher when deeper) it jumps ~12 dB. Opening doors, launching, pinging, blowing ballast are loud <b>transients</b> — a "flaming datum".</p>
- <p>The <b>thermocline</b> blocks high-pitched sound (hull sonar pings, broadband noise) between shallow and deep. Low tones leak through, so a towed array can track ships from below it. Hull sonars sit above it; VDS/towed arrays, dipping sonars and deep sonobuoys go below. Deep water has <b>convergence zones</b> every ~30–35 nm (faint rings) where loud ships are heard far away.</p>
+ <p>The <b>thermocline</b> blocks high-pitched sound (hull sonar pings, broadband noise) between shallow and deep. Low tones leak through, so a towed array can track ships from below it. Hull sonars sit above it; VDS/towed arrays and deep sonobuoys go below, and helicopters dip their sonar on either side. Deep water has <b>convergence zones</b> every ~30–35 nm (faint rings) where loud ships are heard far away.</p>
  <p>Rain squalls and merchants raise noise. Tucking in near a loud merchant masks you from sensors looking along that bearing.</p>
  <h2>WEAPONS</h2>
  <p>Torpedoes: load tube → OPEN outer door (transient) → select contact → FIRE. Wire-guided toward the TMA solution while wire holds. Wire breaks above 18 kts or on hard high-speed turns. ENABLE turns on the seeker early.</p>
@@ -299,7 +299,7 @@ button.cutnow{background:linear-gradient(180deg,rgba(28,140,96,.95),rgba(16,92,6
    <div class="row"><span class="lbl">SPEED</span><button data-act="spd:-1" title="Ordered speed −1 kt (↓)">−1</button><input id="spdIn" type="number" min="0" max="40" title="Ordered speed in knots. More speed = more noise. Stay at/below your quiet speed to remain hard to hear."><button data-act="spd:1" title="Ordered speed +1 kt (↑)">+1</button><span id="spdOrd" class="d"></span></div>
    <div class="row" id="bells"></div>
    <div class="row subonly"><span class="lbl">DEPTH</span><button data-act="dep:-150" title="Ordered depth 150 ft shallower">−150</button><button data-act="dep:-30" title="Ordered depth 30 ft shallower (PgUp)">−30</button><input id="depIn" type="number" min="0" max="2300" step="10" title="Ordered depth in feet. Type and press Enter."><button data-act="dep:30" title="Ordered depth 30 ft deeper (PgDn)">+30</button><button data-act="dep:150" title="Ordered depth 150 ft deeper">+150</button></div>
-   <div class="row subonly"><span class="lbl"></span><button data-act="dep:pd" title="Periscope depth (60 ft). Needed for periscope, ESM, comms and snorkel masts. Slow to ≤10 kts.">PD 60 ft</button><button data-act="dep:above" id="dAbove" title="Go about 100 ft above the thermocline: shields you from dipping sonars and towed sonars below it, but hull sonars hear you better. Does nothing if the layer is too thin to use (under ~100 ft).">ABOVE LAYER</button><button data-act="dep:below" id="dBelow" title="Go about 160 ft below the thermocline (if there is room above test depth): hides you from hull sonars. You lose the higher-pitched sound of ships, but their low tones still reach your towed array.">BELOW LAYER</button></div>
+   <div class="row subonly"><span class="lbl"></span><button data-act="dep:pd" title="Periscope depth (60 ft). Needed for periscope, ESM, comms and snorkel masts. Slow to ≤10 kts.">PD 60 ft</button><button data-act="dep:above" id="dAbove" title="Go about 100 ft above the thermocline: shields you from towed sonars and any dipping sonar below it, but hull sonars hear you better and helicopters sometimes dip above it too. Does nothing if the layer is too thin to use (under ~100 ft).">ABOVE LAYER</button><button data-act="dep:below" id="dBelow" title="Go about 160 ft below the thermocline (if there is room above test depth): hides you from hull sonars. You lose the higher-pitched sound of ships, but their low tones still reach your towed array.">BELOW LAYER</button></div>
    <div class="row subonly"><span class="lbl"></span><button data-act="emerg:deep" class="warn" title="Emergency deep: flank speed, hard rudder, steep dive toward test depth. Very loud — use only to dodge an incoming weapon.">EMERG DEEP</button><button data-act="emerg:blow" class="dng" title="Emergency blow: blow main ballast and rocket to the surface. Extremely loud and leaves you surfaced and visible — last resort.">EMERG BLOW</button></div>
   </div>
   <div class="sec"><h3 title="Masts (periscope depth only), towed array, active sonar and countermeasures."><span>MASTS · SENSORS · CM</span></h3>
@@ -807,8 +807,10 @@ class Helo{
   if(tk.type==='DIP'){
    const wd=g.world.depthAt(this.x,this.y); if(wd<25||g.world.iceAt(this.x,this.y)>0.3){ this.task=null; return; }
    const L=g.world.layerAt(this.x,this.y)||40;
-   // usually just below the layer, sometimes to the full cable to look for a deep boat
-   this.dipDepth=Math.max(20,Math.min(this.d.dipMax,rnd()<0.3?this.d.dipMax:Math.max(L+50,60),wd-15));
+   // Below the layer (sometimes to the full cable, for a deep boat) or above it. With nothing to go on, about 4 dips in 10 are above;
+   // after a sonar echo the crew mostly stays on the side of the layer that gave it. The helicopter tutorial always dips below.
+   const E=f.echoSide&&g.t-f.echoSide.t<900?f.echoSide:null, up=rnd()<(E?(E.above?0.85:0.15):0.4)&&L>=THIN+5&&g.m.scenario!=='tut_helo';
+   this.dipDepth=up?clamp(L*0.5,15,L-12):Math.max(20,Math.min(this.d.dipMax,rnd()<0.3?this.d.dipMax:Math.max(L+50,60),wd-15));
    this.state='DIP'; this.dipPhase='LOWER'; this.timer=60;
   } else if(tk.type==='BUOY'){
    g.dropBuoy(this); this.buoys--; if(this.bq) this.bq.shift();
@@ -1435,7 +1437,7 @@ class Game{
   let holding=[]; for(const [k,h] of this.eHold) if(h.holding&&k.endsWith('|P')) holding.push(k.split('|')[0]);
   const d=F.datum&&this.t-F.datum.t<1800?{x:F.datum.x,y:F.datum.y,err:+F.datumErr().toFixed(2),b:+(F.datum.b+F.datumErr()-F.datum.a).toFixed(2),ang:Math.round(F.datum.ang),age:Math.round(this.t-F.datum.t)}:null;
   this.rec.push({t:this.t,p:{x:p.x,y:p.y,h:p.hdg,v:p.spd,d:p.depth,sl:Math.round(p.curSL||this.subSL()),cav:!!p.cavitating,L,below:!!(L&&p.depth>L),ta:p.taDepth||null,hp:p.hp},
-   em:this._eMax.se>-90?{se:+this._eMax.se.toFixed(1),who:this._eMax.who,kind:this._eMax.kind,r:+this._eMax.r.toFixed(1)}:null,hold:holding.length,datum:d,post:F.posture,E,C});
+   em:this._eMax.se>-90?{se:+this._eMax.se.toFixed(1),who:this._eMax.who,kind:this._eMax.kind,r:+this._eMax.r.toFixed(1),sd:this._eMax.sd}:null,hold:holding.length,datum:d,post:F.posture,E,C});
  }
  flash(id,text){ if(this.onFlash&&id) this.onFlash(id,text); }
  dropTC(reason){
@@ -2078,8 +2080,8 @@ class Game{
   const SE=SL-2*tl+TS-NL+s.DI-10-Math.max(rev,rev2)-jam+gauss()*3;
   const kn=this.decoys.filter(d=>d.alive&&d.kind==='KNUCKLE'&&dist(d.x,d.y,s.x,s.y)<dist(p.x,p.y,s.x,s.y)+1);
   if(SE>0&&kn.length&&rnd()<0.45){ const k=kn[0], err=0.08; this.fleet.reportSub(k.x+gauss()*err,k.y+gauss()*err,err,'active','false echo (knuckle)'); return; }
-  if(SE>0){ const r=dist(s.x,s.y,p.x,p.y), err=0.04+0.015*r;
-   if(!this.activeHolds.has(s.id)){ this.activeHolds.add(s.id); this.deb('DET',`ACTIVE: ${s.plat.name||s.name} ${s.name} got an echo from the submarine at ${f1(r)} nm (depth ${fd(p.depth)}${this.belowLayer()?', below layer':''}).`); }
+  if(SE>0){ const r=dist(s.x,s.y,p.x,p.y), err=0.04+0.015*r, Ls=W.layerAt(s.x,s.y); if(Ls) F.echoSide={above:s.depth<Ls,t:this.t};
+   if(!this.activeHolds.has(s.id)){ this.activeHolds.add(s.id); this.deb('DET',`ACTIVE: ${s.plat.name||s.name} ${s.name} got an echo from the submarine at ${f1(r)} nm (sonar at ${fd(s.depth)}, your depth ${fd(p.depth)}${this.belowLayer()?', below layer':''}).`); }
    F.reportSub(p.x+gauss()*err,p.y+gauss()*err,err,'active',`${s.name} active sonar echo`); }
  }
  // What the intercept receiver can infer from a ping: a range band (from received level vs the sonar type's typical
@@ -2088,7 +2090,7 @@ class Game{
  rangeFromTL(tt){ const al=this.world.alpha; let a=0.05,b=90; for(let i=0;i<40;i++){ const m=(a+b)/2, t=20*Math.log10(m*NM)+al*m*NM/1000; if(t<tt) a=m; else b=m; } return (a+b)/2; }
  pingAssess(s,SLnom){
   const p=this.player,W=this.world, RL=this._hRL, L=W.layerAt(p.x,p.y), above=!L||p.depth<L, f=HZ_PING[s.kind]||4000;
-  const side={DIP:'below',VDS:'below',HULL:'above',BUOY:'either'}[s.kind]||'either', cross=side==='either'?[0,1]:[(side==='below')===above?1:0], dz=L?side==='above'?Math.max(10,p.depth-8):Math.abs(p.depth-(L+25)):0;
+  const side={DIP:'either',VDS:'below',HULL:'above',BUOY:'either'}[s.kind]||'either', cross=side==='either'?[0,1]:[(side==='below')===above?1:0], dz=L?side==='above'?Math.max(10,p.depth-8):Math.abs(p.depth-(L+25)):0;
   // the layer costs less at steep angles, so work range and loss out together
   const inv=(tt,c)=>{ let R=this.rangeFromTL(tt); if(c&&L) for(let n=0;n<5;n++) R=this.rangeFromTL(tt-W.crossLoss(p.x,p.y,f,R,dz)); return R; };
   let r0=1e9,r1=0; for(const c of L?cross:[0]) for(const dS of [-4,4]){ const r=inv(SLnom+dS-RL,c); r0=Math.min(r0,r); r1=Math.max(r1,r); }
@@ -2627,7 +2629,7 @@ function approachHTML(g){
   h0?`You hear the target:${hearT?`out to ~${f1(hearT)} nm direct path`:'only at very close range'}${czo.cz?`, and again in the convergence zone at ~${Math.round(czo.cz)} nm`:''} (passive, at its current speed, today's sea state)`:null,
   hearMe!=null?`They hear you:passively inside ~${f1(Math.max(1,hearMe))} nm at 5 kts — active sonar, VDS and dipping sonar reach further`:null,
   reach?`Escort counter-attack reach: ~${reach} nm — fire from outside it`:subs.length?`Enemy submarines: heavyweight torpedoes, practical shot ~5–8 nm`:null,
-  helos?`ASW helicopters:${helos} — dipping sonar works below the layer`:null,
+  helos?`ASW helicopters:${helos} — dipping sonar searches both sides of the layer`:null,
   `Your torpedoes: ${c.torp.n} ${c.torp.rFast} nm (fast) / ${c.torp.rSlow} nm (slow)`,
   msl.length?`Your missiles: ${msl.join('; ')}`:null,
   `OTH-T targeting: ${oth}`].filter(Boolean);
@@ -2714,7 +2716,7 @@ const SCENARIOS={
   steps:[
    {t:'Unpause. An ASW helicopter has a rough idea where you are and is coming to search. Watch the log and the purple strobes on the plot for dipping-sonar intercepts.',check:g=>g.lastPingHeard>0},
    {manual:true,t:'Each intercept gives the helicopter\'s BEARING (purple line) and a STRENGTH: weak = far, STRONG = close, VERY STRONG = you may be inside its detection range. It needs ~2½ minutes of echoes to confirm you before it drops a torpedo. Click NEXT.'},
-   {t:'Use the layer: the dipping sonar is lowered just below it. Press ABOVE LAYER so the layer sits between you and its sonar, and move away from the ping bearing at 6–10 kts.',why:'Sonar pings are high-pitched, and the layer blocks high-pitched sound — twice for an echo (out and back). Pointing your nose or tail at the pinger also makes your echo much weaker than lying side-on.',check:g=>{const L=g.world.layerAt(g.player.x,g.player.y); return L&&g.player.depth<L-10;}},
+   {t:'Use the layer: the dipping sonar is lowered just below it. Press ABOVE LAYER so the layer sits between you and its sonar, and move away from the ping bearing at 6–10 kts. (This crew only searches below. In missions they check both sides.)',why:'Sonar pings are high-pitched, and the layer blocks high-pitched sound — twice for an echo (out and back). Pointing your nose or tail at the pinger also makes your echo much weaker than lying side-on.',check:g=>{const L=g.world.layerAt(g.player.x,g.player.y); return L&&g.player.depth<L-10;}},
    {t:'Survive 20 minutes. If you hear a splash or TORPEDO: flank speed away from it, drop a NOISEMAKER (N), turn hard, change depth.',hint:g=>`Time remaining: ${fmtT(Math.max(0,1200-(g.t-g.tut.t0)))}`,check:g=>g.t-g.tut.t0>=1200}]},
  tut_ambush:{name:'Tutorial 7 — Full ambush walkthrough',group:'tutorial',obj:'tutorial',forceWar:true,desc:'A tanker escorted by a frigate with a helicopter, in wartime posture. Put it all together: listen, solve, shoot, evade.',
   setup(g){ g.placeGroup(rr(300,340),22,3,12); g.addEnemy('AO',{x:0,y:0},true); g.addEnemy('FFG',{x:0,y:4},false); }, cue:5,
@@ -3048,7 +3050,7 @@ const GLOSSARY=[
  ['Depth as cover','Depth helps by itself, even without a layer. Sound between a shallow sonar and a deep boat bends away, costing up to about 6 dB at 1,000 ft of separation. Hull sonars are stuck near the surface, and dipping sonars and buoys only go as deep as their cable: a Ka-27 stops at about 650 ft, an MH-60R at about 1,500 ft. The price is that a deep boat also hears surface ships less well.'],
  ['Real places','Under Bathymetry you can pick real areas: the Iceland–Faroe Gap, the Barents Sea, the Luzon Strait, the Miyako Strait, the Denmark Strait, the sea south of Crete and the South China Sea. Sea floor depths come from NOAA\'s ETOPO1 model on a coarse grid, with a real coastline, so ridges, basins and islands are where they should be but small rocks and channels are missing. Layer depths are typical values for the season. Forces and missions are fictional.'],
  ['Shadow zone','The band between direct-path range and the CZ where little sound arrives. Contacts disappear there even though they are still closing.'],
- ['Thermocline / layer','A depth where water temperature changes quickly. It blocks high-pitched sound well (~14–18 dB each way) and low tones poorly, and the deeper the layer, the lower the pitch it can stop. Sound arriving steeply, from almost overhead, goes straight through. So from below you still track ships by their low tones on the towed array, while hull sonar pings from above mostly miss you. It works both ways: enemy towed arrays hear your low tones too, and variable-depth sonars, dipping sonars and deep sonobuoys are lowered below it to find you. A layer under ~100 ft is too thin to matter much.'],
+ ['Thermocline / layer','A depth where water temperature changes quickly. It blocks high-pitched sound well (~14–18 dB each way) and low tones poorly, and the deeper the layer, the lower the pitch it can stop. Sound arriving steeply, from almost overhead, goes straight through. So from below you still track ships by their low tones on the towed array, while hull sonar pings from above mostly miss you. It works both ways: enemy towed arrays hear your low tones too, and variable-depth sonars and deep sonobuoys are lowered below it to find you, and helicopters dip on either side. A layer under ~100 ft is too thin to matter much.'],
  ['TMA (Target Motion Analysis)','Turning a series of bearings into range, course and speed. Needs at least two own-ship legs on different courses. The uncertainty ellipse shrinks with each good leg.'],
  ['Leg','A period on a steady course and speed. A new leg needs a course change of roughly 30° or more. Longer legs and bigger turns give better TMA.'],
  ['Solution quality','Uncertainty compared with range: FIRM <8%, GOOD <20%, FAIR <45%, POOR above that. RANGE UNRESOLVED = only one leg, or the estimate does not match how loud the contact sounds.'],
@@ -3075,7 +3077,7 @@ const GLOSSARY=[
  ['Stale contact / furthest-on circle','After ~20 min without new data, an old course can\'t be trusted. The estimate stops moving and becomes a circle centred on the last fix that grows at the target\'s speed: it could be anywhere it was able to reach. A ship known to hold a station (a picket) is shown as an ellipse along its racetrack instead, capped at ±20 nm along its track.'],
  ['Wire status','Each torpedo card shows RUNNING → SEEKER ON → ACQUIRED (or DECOYED), plus WIRE OK / WIRE AT RISK / WIRE CUT. Telemetry only exists while the wire is attached. Once ACQUIRED, cut the wire (✂ CUT WIRE NOW) and evade — the wire adds little and keeps you slow.'],
  ['Damage noise','Casualties make you louder until repaired: propulsion damage up to +8 dB, fire up to +7, flooding up to +3. A hull below 50% keeps a small +3 dB rattle. Focus damage control (▶) on propulsion to get quiet again.'],
- ['Dipping sonar','A sonar lowered on a cable from a hovering helicopter, usually just below the layer. Pings for ~2 minutes, then moves. Needs ~2½ minutes of echoes to confirm you before an attack.'],
+ ['Dipping sonar','A sonar lowered on a cable from a hovering helicopter. It searches below the layer more often than above it, and after an echo it mostly stays on the side that gave it. You cannot tell from the ping which side it is on. Pings for ~2 minutes, then moves. Needs ~2½ minutes of echoes to confirm you before an attack.'],
  ['Sonobuoys','Small sonar buoys dropped by helicopters, often in a ring around your suspected position. Passive (listening) or active (DICASS, pinging).'],
  ['ASROC / Yu-8 / Otvet','A rocket that carries a lightweight torpedo to a datum several miles from a ship. Escorts fire them when confident of your position — or quickly down the bearing of your torpedo, if it is close enough to judge where you are.'],
  ['Wire guidance','Heavyweight torpedoes trail a wire back to the sub so you can steer them toward your updated solution. Breaks above 18 kts or with hard high-speed turns. CUT it to manoeuvre freely.'],
@@ -3192,7 +3194,7 @@ const GAME_ACTS=new Set(['hdg','hard','spd','bell','dep','emerg','mast','towed',
 function logIn(type,arg){ if(G&&G.running&&!G.replaying&&!G.over) (G.inlog||(G.inlog=[])).push({t:G.t,type,arg}); }
 function applyIn(x){ if(x.type==='act') act(x.arg); else if(x.type==='key') applyKey(x.arg.k,x.arg.s); else if(x.type==='set') G.player[x.arg.k]=x.arg.v; else if(x.type==='dep') setDepth(x.arg); else if(x.type==='sel') G.sel=x.arg?G.contacts.find(c=>c.id===x.arg)||null:null; }
 // A save re-runs the mission, so it only resumes correctly on the same simulation code. Raise SIM_V with every simulation change.
-const SIM_V=4;
+const SIM_V=5;
 const SAVE={ key:'subsim.save',
  load(){ try{ return JSON.parse(localStorage.getItem(this.key)||'null'); }catch(e){ return this._mem||null; } },
  put(o){ this._mem=o; try{ localStorage.setItem(this.key,JSON.stringify(o)); }catch(e){} },
@@ -3910,7 +3912,8 @@ function revAnswer(k){
   o.push(`The best enemy sensor against you was <b>${esc(em.who)}</b> at ${f1(em.r)} nm, with a signal excess of <b>${f1(em.se)} dB</b>. Above 0 dB for a while = they hold you; below about −10 dB you are comfortably hidden.`);
   o.push(S.hold?`<span class="r">${S.hold} sensor(s) were actively holding you</span> — every few seconds they were feeding a datum to the force.`:em.se>-3?'You were right on the edge: a little more speed or a little closer and they would have had you.':'You were not detectable here.');
   const base=g.player.cls.baseSL; o.push(`Your radiated noise was ${p.sl} dB (quiet baseline ≈ ${base}). ${p.cav?'<span class="r">You were cavitating — that alone adds ~12 dB.</span> ':''}${p.sl-base>8?`At ${f1(p.v)} kts you were ${p.sl-base} dB above your quiet level — slowing down is the biggest single lever.`:'Your speed was not giving you away.'}`);
-  if(p.L) o.push(p.below?(em.kind==='TOW'||em.kind==='VDS'||em.kind==='DIP'||em.kind==='BUOY'?`You were below the layer, but the sensor hearing you (${em.kind}) also works below it — the layer only hides you from hull sonars and surface-level listeners.`:'You were below the layer, which costs a hull sonar ~14–18 dB.'):`You were above the layer (${fd(p.L)}). Going below would have cost hull-mounted sonars ~14–18 dB, but would have put you with any towed arrays, VDS or dipping sonars set deep.`);
+  if(p.L){ const sB=em.sd!=null?em.sd>p.L:em.kind!=='HULL', at=em.sd!=null?` at ${fd(em.sd)}`:'';
+   o.push(sB===!!p.below?`You and that sensor (${em.kind}${at}) were both ${sB?'below':'above'} the layer (${fd(p.L)}), so the layer gave you no cover from it.`:`The layer (${fd(p.L)}) was between you and that sensor (${em.kind}${at}). It blocks high-pitched sound well, but your low tones still leak through to it.`); }
   return o.join('<br><br>'); }
  if(k==='pic'){ if(!S.C.length) return 'You held no contacts at this moment.';
   for(const c of S.C){ const tr=S.E.find(e=>e.id===c.eid); if(!tr) continue; const tR=dist(p.x,p.y,tr.x,tr.y);

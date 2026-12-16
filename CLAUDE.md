@@ -73,7 +73,9 @@ Test: Seawolf fires one torpedo from 10 nm in a Picket Hunt, turns across the li
 
 31, noticing a torpedo: noise follows 60*log10(speed), so 40 and 55 kt differ by about 8 dB (was 4.5). A crew needs about 20 s of hearing it when already hunting, 45 s when not expecting an attack, 70 s in peacetime. Median time to notice, 052D with VDS: FAST from 10 nm 47-67 s, SLOW 2-5 min; from 14 nm FAST 2.5-5 min, SLOW 7-10 min.
 
-Item 27's escape test after these changes: attacked 22 of 32, first at 16 min, sunk 13.
+32, dips on both sides of the layer: in `arrive`, about 4 dips in 10 go above a layer of 35 m or more; after an active echo (`Fleet.echoSide`, kept 15 min) the crew stays on that side 85% of the time. `tut_helo` always dips below. `pingAssess` treats a dipping sonar as possibly on either side, so its range band is wider (still held the truth on 3,000 random pings). Firing at both ships from 12/11 nm, 40 runs each, sunk before -> after: 120 ft 22 -> 28, 300 ft 36 -> 31, 800 ft 34 -> 34.
+
+Item 27's escape test after 28-31 (before 32): attacked 22 of 32, first at 16 min, sunk 13.
 
 Tube door warning: the first SHUT on a tube whose torpedo is on the wire and has not acquired only warns; a second press within 20 s cuts the wire and shuts (`tb.askT`).
 
@@ -93,9 +95,7 @@ Numbers match the owner's list. "Today" describes the current code.
 
 **22, remaining.** Real layer depths and sound speed from World Ocean Atlas (now typical seasonal values typed in by hand), a finer sea floor (now 10 arc-minutes with a 1 arc-minute coast), and BELLHOP sound tables. The first two need data files the cloud workspace cannot download: the owner would have to attach them.
 
-**32. Dips above the layer (idea, not agreed yet).** Dipping sonars always go below the layer (`arrive`: layer+50 m, at least 60 m, or full cable), so a submarine above it is never searched for by helicopter at its own depth. Real crews would check both sides. That is the main reason staying above is still safer after firing.
-
-Suggested order: 32, 22. Items 15 and 19 were left out of the last two updates.
+Suggested order: 22. Items 15 and 19 were left out of the last three updates.
 
 ## Owner decisions
 
