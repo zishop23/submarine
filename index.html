@@ -2842,7 +2842,10 @@ function initUI(){
   const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; e.preventDefault(); act(b.dataset.act); },true);
  document.addEventListener('contextmenu',e=>{ if(e.target.id==='tac') e.preventDefault(); });
  const tac=$('tac');
- tac.addEventListener('wheel',e=>{ e.preventDefault(); const k=e.deltaY<0?1.2:1/1.2; const r=tac.getBoundingClientRect(); const mx=e.clientX-r.left,my=e.clientY-r.top;
+ // Zoom factor for one wheel event, in proportion to how far it scrolled: a mouse notch (~100) is about 15%, a light trackpad swipe a few %.
+// A trackpad pinch arrives as a wheel event with ctrlKey and small deltas, so it is scaled up.
+function wheelK(e){ const px=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1)*(e.ctrlKey?6:1); return Math.exp(-clamp(px,-150,150)*0.0014); }
+tac.addEventListener('wheel',e=>{ e.preventDefault(); const k=wheelK(e); const r=tac.getBoundingClientRect(); const mx=e.clientX-r.left,my=e.clientY-r.top;
   const wx=UI.cx+(mx-r.width/2)/UI.scale, wy=UI.cy-(my-r.height/2)/UI.scale; UI.scale=clamp(UI.scale*k,0.4,400);
   if(!UI.follow){ UI.cx=wx-(mx-r.width/2)/UI.scale; UI.cy=wy+(my-r.height/2)/UI.scale; } },{passive:false});
  tac.addEventListener('mousedown',e=>{ const steer=e.button===2||(e.button===0&&(e.ctrlKey||e.altKey)); /* Mac trackpad: Control+click or Option+click steers like a right-click */ if(e.button===0&&!steer) UI.drag={x:e.clientX,y:e.clientY,cx:UI.cx,cy:UI.cy,moved:false}; if(steer&&G&&!G.replaying) { e.preventDefault(); const w=scr2w(e); const p=G.player; p.ordHdg=Math.round(brg(p.x,p.y,w.x,w.y))%360; logIn('set',{k:'ordHdg',v:p.ordHdg}); } });
@@ -3270,7 +3273,7 @@ const V3={open:false,az:-35,el:28,zoom:1,vex:1,
     if(e.target.closest('.hd')){ this.drag={mode:'move',x:e.clientX,y:e.clientY,l:d.offsetLeft,t:d.offsetTop}; } else this.drag={mode:'orbit',x:e.clientX,y:e.clientY,az:this.az,el:this.el}; e.stopPropagation(); });
    window.addEventListener('pointermove',e=>{ const g=this.drag; if(!g) return; if(g.mode==='orbit'){ this.az=g.az+(e.clientX-g.x)*0.4; this.el=clamp(g.el+(e.clientY-g.y)*0.3,-60,85); } else { d.style.left=(g.l+e.clientX-g.x)+'px'; d.style.top=(g.t+e.clientY-g.y)+'px'; d.style.right='auto'; d.style.bottom='auto'; } });
    window.addEventListener('pointerup',()=>{ this.drag=null; });
-   d.addEventListener('wheel',e=>{ e.preventDefault(); e.stopPropagation(); this.zoom=clamp(this.zoom*(e.deltaY<0?0.88:1.14),0.15,6); },{passive:false}); }
+   d.addEventListener('wheel',e=>{ e.preventDefault(); e.stopPropagation(); this.zoom=clamp(this.zoom/wheelK(e),0.15,6); },{passive:false}); }
   this.el0.style.display=''; if(G.world.type==='arctic'&&!this.setEl){ this.setEl=true; this.el=-14; }
   if(window.THREE) this.init(); else if(!this.loading){ this.loading=true; const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
    sc.onload=()=>{ this.loading=false; if(this.open) this.init(); }; sc.onerror=()=>{ this.loading=false; $('v3m').textContent='Could not load the 3D engine (three.js from cdnjs). Check your connection.'; }; document.head.appendChild(sc); } },
@@ -3796,7 +3799,7 @@ function missionHTML(g){
 /* ============================== MISSION REVIEW ============================== */
 const REV={open:false,i:0,t:0,play:false,lay:{bathy:true,truth:true,mine:true,enemy:true,trails:true,follow:true},scale:6,cx:0,cy:0,q:null,last:0,drag:null};
 function revBind(){ const cv=$('rvCv'), tl=$('rvTl');
- cv.addEventListener('wheel',e=>{ e.preventDefault(); REV.scale=clamp(REV.scale*(e.deltaY<0?1.2:1/1.2),0.3,200); },{passive:false});
+ cv.addEventListener('wheel',e=>{ e.preventDefault(); REV.scale=clamp(REV.scale*wheelK(e),0.3,200); },{passive:false});
  cv.addEventListener('contextmenu',e=>e.preventDefault());
  cv.addEventListener('pointerdown',e=>{ if(e.button===2||(e.button===0&&(e.ctrlKey||e.altKey))){ const w=revW(e); REV.meas={a:w,b:w,on:true}; return; } if(e.button===0&&REV.meas&&!REV.meas.on) REV.meas=null; REV.drag={x:e.clientX,y:e.clientY,cx:REV.cx,cy:REV.cy}; });
  cv.addEventListener('pointermove',e=>{ const r=cv.getBoundingClientRect(); REV.mouse={x:e.clientX-r.left,y:e.clientY-r.top}; });
