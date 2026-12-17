@@ -77,6 +77,8 @@ Test: Seawolf fires one torpedo from 10 nm in a Picket Hunt, turns across the li
 
 Item 27's escape test after 28-31 (before 32): attacked 22 of 32, first at 16 min, sunk 13.
 
+Mac trackpad: Control+click or Option+click on the plot steers like a right-click (also measures in the mission review). Input only, recorded as the same `set` order, so `SIM_V` unchanged.
+
 Tube door warning: the first SHUT on a tube whose torpedo is on the wire and has not acquired only warns; a second press within 20 s cuts the wire and shuts (`tb.askT`).
 
 Missiles: realistic is the only mode. The Generous option is gone.

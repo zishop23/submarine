@@ -243,7 +243,7 @@ button.cutnow{background:linear-gradient(180deg,rgba(28,140,96,.95),rgba(16,92,6
  <div class="cols">
  <div>
  <h2>HELM / VIEW</h2>
- <p><span class="kbd">Right-click</span> plot: order heading toward that point. <span class="kbd">Left-click</span>: select contact (marker or bearing line).</p>
+ <p><span class="kbd">Right-click</span> plot (Mac trackpad: two-finger click, <span class="kbd">Control</span>+click or <span class="kbd">Option</span>+click): order heading toward that point. <span class="kbd">Left-click</span>: select contact (marker or bearing line).</p>
  <p><span class="kbd">Wheel</span> zoom · <span class="kbd">Drag</span> pan (turns FOLLOW off) · <span class="kbd">C</span> re-centre/follow ownship · FOLLOW and MAP buttons (top-right of plot) toggle a fixed map with your track trail, projected paths and CPA.</p>
  <p><span class="kbd">←/→</span> heading ±5° (Shift ±1°) · <span class="kbd">↑/↓</span> speed ±1 kt · <span class="kbd">PgUp/PgDn</span> depth ∓/±30 ft</p>
  <p><span class="kbd">Space</span> pause · <span class="kbd">1-4</span> time compression 1x/5x/20x/60x (auto-drops to 1x on new contacts, torpedoes, alerts)</p>
@@ -2670,7 +2670,7 @@ const SCENARIOS={
   steps:[
    {t:'Welcome to the CIC. The sim is PAUSED. Press ❚❚ in the top bar (or Space) to run it, then drag the time-compression slider to about 5x.',why:'Time compression skips the slow parts. It snaps back to 1x automatically whenever something important happens — a new contact, a torpedo, a strong ping.',check:g=>!g.paused&&g.tc>=3},
    {t:'The OWN SHIP panel (top-left) shows heading, speed and depth with the ordered value after the arrow. Order a speed of 6 kts (type 6 in the SPEED box + Enter, or use +1/−1).',why:'Speed is the biggest driver of your noise. Below your quiet speed you are very hard to hear; above it flow noise climbs, and above cavitation speed it jumps.',check:g=>Math.round(g.player.ordSpd)===6},
-   {t:'Steer: RIGHT-CLICK anywhere on the plot to order a heading toward that point (or use ◄10 / 10►). Change your ordered heading by at least 40°.',enter:g=>{g.tutMem.h=g.player.ordHdg;},check:g=>Math.abs(adiff(g.tutMem.h,g.player.ordHdg))>=40},
+   {t:'Steer: RIGHT-CLICK (Mac trackpad: two-finger click or Control+click) anywhere on the plot to order a heading toward that point (or use ◄10 / 10►). Change your ordered heading by at least 40°.',enter:g=>{g.tutMem.h=g.player.ordHdg;},check:g=>Math.abs(adiff(g.tutMem.h,g.player.ordHdg))>=40},
    {t:'Depth is in feet. The gauge right of OWN SHIP shows the surface, periscope depth (PD), the thermocline (dashed amber LAYER) and test depth (red). Order a depth of 300 ft.',why:'The layer bends sound. Shallow and deep water are acoustically separated, so which side you are on changes who can hear whom.',check:g=>Math.abs(g.player.ordDepth*FT-300)<=15},
    {t:'Now listen. A merchant ship is out there. Wait for a sonar contact — time compression drops to 1x when it appears.',check:g=>g.contacts.some(c=>c.held)},
    {t:'A bearing line now runs from your boat toward the contact. Click the line (or the contact\'s row in CONTACTS, top-right) to select it.',check:g=>g.sel&&g.sel.held},
@@ -2845,7 +2845,7 @@ function initUI(){
  tac.addEventListener('wheel',e=>{ e.preventDefault(); const k=e.deltaY<0?1.2:1/1.2; const r=tac.getBoundingClientRect(); const mx=e.clientX-r.left,my=e.clientY-r.top;
   const wx=UI.cx+(mx-r.width/2)/UI.scale, wy=UI.cy-(my-r.height/2)/UI.scale; UI.scale=clamp(UI.scale*k,0.4,400);
   if(!UI.follow){ UI.cx=wx-(mx-r.width/2)/UI.scale; UI.cy=wy+(my-r.height/2)/UI.scale; } },{passive:false});
- tac.addEventListener('mousedown',e=>{ if(e.button===0) UI.drag={x:e.clientX,y:e.clientY,cx:UI.cx,cy:UI.cy,moved:false}; if(e.button===2&&G&&!G.replaying) { const w=scr2w(e); const p=G.player; p.ordHdg=Math.round(brg(p.x,p.y,w.x,w.y))%360; logIn('set',{k:'ordHdg',v:p.ordHdg}); } });
+ tac.addEventListener('mousedown',e=>{ const steer=e.button===2||(e.button===0&&(e.ctrlKey||e.altKey)); /* Mac trackpad: Control+click or Option+click steers like a right-click */ if(e.button===0&&!steer) UI.drag={x:e.clientX,y:e.clientY,cx:UI.cx,cy:UI.cy,moved:false}; if(steer&&G&&!G.replaying) { e.preventDefault(); const w=scr2w(e); const p=G.player; p.ordHdg=Math.round(brg(p.x,p.y,w.x,w.y))%360; logIn('set',{k:'ordHdg',v:p.ordHdg}); } });
  window.addEventListener('mousemove',e=>{ const r=tac.getBoundingClientRect(); UI.mouse={x:e.clientX-r.left,y:e.clientY-r.top,in:e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom};
   if(UI.drag){ const dx=e.clientX-UI.drag.x,dy=e.clientY-UI.drag.y; if(Math.abs(dx)+Math.abs(dy)>4){ UI.drag.moved=true; UI.follow=false; UI.cx=UI.drag.cx-dx/UI.scale; UI.cy=UI.drag.cy+dy/UI.scale; } } });
  window.addEventListener('mouseup',e=>{ if(UI.drag&&!UI.drag.moved&&e.button===0&&G&&!G.replaying){ if(UI.inspect) inspectAt(e); else selectAt(e); } UI.drag=null; });
@@ -3798,7 +3798,7 @@ const REV={open:false,i:0,t:0,play:false,lay:{bathy:true,truth:true,mine:true,en
 function revBind(){ const cv=$('rvCv'), tl=$('rvTl');
  cv.addEventListener('wheel',e=>{ e.preventDefault(); REV.scale=clamp(REV.scale*(e.deltaY<0?1.2:1/1.2),0.3,200); },{passive:false});
  cv.addEventListener('contextmenu',e=>e.preventDefault());
- cv.addEventListener('pointerdown',e=>{ if(e.button===2){ const w=revW(e); REV.meas={a:w,b:w,on:true}; return; } if(e.button===0&&REV.meas&&!REV.meas.on) REV.meas=null; REV.drag={x:e.clientX,y:e.clientY,cx:REV.cx,cy:REV.cy}; });
+ cv.addEventListener('pointerdown',e=>{ if(e.button===2||(e.button===0&&(e.ctrlKey||e.altKey))){ const w=revW(e); REV.meas={a:w,b:w,on:true}; return; } if(e.button===0&&REV.meas&&!REV.meas.on) REV.meas=null; REV.drag={x:e.clientX,y:e.clientY,cx:REV.cx,cy:REV.cy}; });
  cv.addEventListener('pointermove',e=>{ const r=cv.getBoundingClientRect(); REV.mouse={x:e.clientX-r.left,y:e.clientY-r.top}; });
  cv.addEventListener('pointerleave',()=>{ REV.mouse=null; });
  window.addEventListener('pointermove',e=>{ if(REV.drag&&REV.open){ const dx=e.clientX-REV.drag.x, dy=e.clientY-REV.drag.y; if(Math.abs(dx)+Math.abs(dy)>3){ REV.lay.follow=false; REV.cx=REV.drag.cx-dx/REV.scale; REV.cy=REV.drag.cy+dy/REV.scale; } }
