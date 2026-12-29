@@ -83,6 +83,8 @@ Zoom follows scroll distance (`wheelK`): a mouse notch is about 15%, a light tra
 
 Longer missions (owner's request, more time to stalk): picket, convoy, barrier, strike, carrier surface intercept, wolfpack, hunter-killer and arctic strike 12 h; ambush, amphibious escort and shadowing 10 h; trail, SIGINT and SOF 8 h. The defend-for-6-hours missions and the joint strike keep their times. Transit missions still end when the targets leave or reach their goal. Only `hrs` changed, which is read only by the time-out check, so `SIM_V` unchanged. A 12 h save takes about 5-30 s to restore.
 
+Mission review shows sonobuoys (`record` adds kind BUOY; pink = active with its depth, yellow = listening). Before, the review never showed them, so an active buoy's echo looked like it came from nowhere. Display only.
+
 Tube door warning: the first SHUT on a tube whose torpedo is on the wire and has not acquired only warns; a second press within 20 s cuts the wire and shuts (`tb.askT`).
 
 Missiles: realistic is the only mode. The Generous option is gone.

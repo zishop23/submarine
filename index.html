@@ -1428,6 +1428,7 @@ class Game{
   for(const tp of this.storps||[]) if(tp.alive) add(tp,'HWT',tp.label,tp.side==='enemy'?'enemy':'own');
   for(const a of this.fair||[]) if(a.alive&&a.state!=='ON CALL') add(a,'HELO',a.name,'own');
   for(const h of this.helos) if(h.airborne&&h.alive) add(h,'HELO',h.name+(h.state==='DIP'?' (dipping)':''),'enemy');
+  for(const b of this.buoys) if(b.alive) add(b,'BUOY',(b.active?'active buoy ':'buoy ')+fd(b.depth),'enemy',{act:!!b.active});
   for(const l of this.lwts) if(l.alive) add(l,'LWT',(l.label||'enemy torpedo'),'enemy');
   for(const w of this.hwts) if(w.alive) add(w,'HWT',w.label+' '+w.d.n,'own',{wire:!!w.wire,st:w.state});
   for(const m of this.missiles) if(m.alive) add(m,'MSL',m.label+' '+m.v.n,'own');
@@ -3855,6 +3856,7 @@ function revDraw(){
   if(e.k==='HELO'){ ctx.beginPath(); ctx.moveTo(x-5,y-5); ctx.lineTo(x+5,y+5); ctx.moveTo(x+5,y-5); ctx.lineTo(x-5,y+5); ctx.stroke(); }
   else if(e.k==='LWT'||e.k==='HWT'||e.k==='MSL'){ ctx.beginPath(); ctx.arc(x,y,2.5,0,7); ctx.fill(); }
   else if(e.k==='DEC'){ ctx.fillRect(x-1.5,y-1.5,3,3); }
+  else if(e.k==='BUOY'){ ctx.fillStyle=e.act?'#ff6fe0':'#ffc878'; ctx.fillRect(x-2.5,y-2.5,5,5); if(!e.act){ ctx.globalAlpha=1; return; } ctx.strokeStyle='#ff6fe0'; }
   else { ctx.beginPath(); ctx.moveTo(x,y-6); ctx.lineTo(x+6,y); ctx.lineTo(x,y+6); ctx.lineTo(x-6,y); ctx.closePath(); e.hvu?ctx.fill():ctx.stroke(); }
   if(e.k!=='DEC'&&e.v>0.5){ ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+sinD(e.h)*(8+e.v),y-cosD(e.h)*(8+e.v)); ctx.stroke(); }
   const c=S.C.find(c=>c.eid===e.id); ctx.font='10px ui-monospace,Menlo,Consolas,monospace'; if(e.k!=='DEC') ctx.fillText((c?c.id+' ':'')+e.n.split(' (')[0]+(e.a?'':' ✝'),x+8,y+12); ctx.globalAlpha=1; };
