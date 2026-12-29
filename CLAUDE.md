@@ -105,6 +105,13 @@ Numbers match the owner's list. "Today" describes the current code.
 
 Suggested order: 22. Items 15 and 19 were left out of the last three updates.
 
+## Long-term vision (owner's idea, Dec 2026). Do not build until the owner says so
+
+A full 2D military simulation growing out of SUBSIM: ground, naval and air units of many countries, anywhere in the world, with the player as the commander giving every order against an AI that does the same. Not a watch-it-play-out calculator.
+- Historical scenarios (WW2, Korea, Vietnam and others): the real setting and forces, but the player makes the decisions.
+- Custom conflicts: pick any nations with their real capabilities, force sizes and assets, and fight anywhere within reason (e.g. China vs the US over Taiwan; Mexico vs Panama). The player coordinates strikes with allies and moves submarines, carrier groups, air wings and long-range bombers.
+- Would almost certainly be a separate, multi-file project rather than this one HTML file. Large parts would be new: land movement and combat, air operations, logistics, order-of-battle data per country, and a theatre-level AI. SUBSIM's sound and sensor model could become its naval layer.
+
 ## Owner decisions
 
 - No arcade / standard / realistic presets.
